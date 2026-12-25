@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>持仓页效果预览</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#efedf7;padding:18px 14px 40px;color:#1d1c24;
+ font:15px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}
+.wrap{max-width:760px;margin:0 auto}
+h2{font-size:13px;color:#6c5ce7;margin:26px 0 10px;letter-spacing:.5px}
+.hcard{background:#fff;border-radius:18px;padding:16px;margin-bottom:14px;box-shadow:0 2px 8px rgba(90,70,40,.10)}
+.hhead{display:flex;justify-content:space-between;align-items:baseline}
+.hname{font-size:18px;font-weight:700}
+.hcode{color:#9a97ad;font-size:12px;margin-left:6px}
+.hval{font-size:22px;font-weight:800}
+.hmeta{font-size:12.5px;color:#7a7790;margin-top:6px}
+.hbox{border-radius:16px;padding:14px 16px;margin-top:12px}
+.hlab{font-size:11px}
+.hbig{font-size:28px;font-weight:800;letter-spacing:.5px;margin-top:2px}
+.gl{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:12px;padding-top:12px}
+.gl span{display:block;font-size:11px}
+.gl b{font-size:20px}
+/* 汇总条 */
+.sum{border-radius:20px;padding:22px 20px;margin-bottom:16px;color:#fff;
+ background:linear-gradient(135deg,#6c5ce7,#8f7df2);box-shadow:0 4px 14px rgba(108,92,231,.28)}
+.sum .hname{font-size:20px}
+.sum .hval{font-size:32px;letter-spacing:.5px}
+.sum .hmeta{color:#e4dfff;font-size:13px;margin-top:5px}
+/* 方案 A：浅暖（米黄） */
+.A .hbox{background:linear-gradient(135deg,#fdf1d8,#f6dca8);color:#4a3413}
+.A .hlab{color:#a07a2e}
+.A .hbig{color:#5a3d0a}
+.A .gl{border-top:1px solid rgba(120,90,30,.18)}
+.A .gl span{color:#a07a2e}
+.A .gl b{color:#5a3d0a}
+.A .gl b.gold{color:#b7791f}
+.A .gl b.green{color:#1f7a4d}
+/* 方案 B：深暖（咖啡） */
+.B .hbox{background:linear-gradient(135deg,#3d2d1c,#2a1f12);color:#fff5e0}
+.B .hlab{color:#c9a86a}
+.B .hbig{color:#fff5e0}
+.B .gl{border-top:1px solid rgba(255,220,150,.18)}
+.B .gl span{color:#c9a86a}
+.B .gl b{color:#fff5e0}
+.B .gl b.gold{color:#f0c24a}
+.B .gl b.green{color:#8ddc9c}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="sum">
+    <div class="hhead"><div><span class="hname">持仓汇总</span></div><div class="hval">¥13545</div></div>
+    <div class="hmeta">成本 ¥13545 · 浮盈 +¥0（0.00%）</div>
+    <div class="hmeta">今年已收 ¥814 · 参考年度分红 ¥779</div>
+  </div>
+
+  <h2>方案 A · 浅暖（米黄）</h2>
+  <div class="A">
+    <div class="hcard">
+      <div class="hhead"><div><span class="hname">上海银行</span><span class="hcode">601229</span></div><div class="hval">¥10476</div></div>
+      <div class="hmeta">持仓 1200 股 · 成本 ¥8.500 · 股价息率 5.96%</div>
+      <div class="hbox">
+        <div class="hlab">参考年度分红</div>
+        <div class="hbig">¥624</div>
+        <div class="gl">
+          <div><span>今年已收</span><b class="gold">¥624</b></div>
+          <div><span>综合息率</span><b class="green">5.96%</b></div>
+          <div><span>下笔到账</span><b class="green">6月8日</b></div>
+        </div>
+      </div>
+      <div class="hmeta" style="margin-top:8px">浮盈 +¥0（+0.00%）</div>
+    </div>
+  </div>
+
+  <h2>方案 B · 深暖（咖啡）</h2>
+  <div class="B">
+    <div class="hcard">
+      <div class="hhead"><div><span class="hname">上海银行</span><span class="hcode">601229</span></div><div class="hval">¥10476</div></div>
+      <div class="hmeta">持仓 1200 股 · 成本 ¥8.500 · 股价息率 5.96%</div>
+      <div class="hbox">
+        <div class="hlab">参考年度分红</div>
+        <div class="hbig">¥624</div>
+        <div class="gl">
+          <div><span>今年已收</span><b class="gold">¥624</b></div>
+          <div><span>综合息率</span><b class="green">5.96%</b></div>
+          <div><span>下笔到账</span><b class="green">6月8日</b></div>
+        </div>
+      </div>
+      <div class="hmeta" style="margin-top:8px">浮盈 +¥0（+0.00%）</div>
+    </div>
+  </div>
+
+</div>
+</body>
+</html>

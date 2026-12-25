@@ -3,6 +3,7 @@
 calc.py —— 规则层：raw.json + rules.json + holdings.txt → data.json / web/data.js
 """
 import json
+from datetime import date
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
@@ -105,6 +106,24 @@ def read_holdings():
     return out
 
 
+def next_div_date(cur):
+    """今天之后的下一个除息日：今年的日期里找；都过了就顺延到明年"""
+    if not cur:
+        return None
+    t = date.today()
+    cand = []
+    for x in cur:
+        try:
+            mm, dd = int(x["ex"][5:7]), int(x["ex"][8:10])
+            d0 = date(t.year, mm, dd)
+            if d0 <= t:
+                d0 = date(t.year + 1, mm, dd)
+            cand.append(d0)
+        except ValueError:
+            continue
+    return min(cand) if cand else None
+
+
 def build_holdings(stocks, etfs):
     idx = {}
     for x in stocks + etfs:
@@ -125,6 +144,7 @@ def build_holdings(stocks, etfs):
         cur = by.get(str(ycur)) or []
         prev = by.get(str(ycur - 1)) or cur
         dps_ref = round(sum(x["dps"] for x in prev), 4)
+        nd = next_div_date(cur)
         row.update({
             "name": b.get("name"), "price": price,
             "div_yield": b.get("div_yield"),
@@ -136,7 +156,8 @@ def build_holdings(stocks, etfs):
             "dps_ref": dps_ref,
             "annual_div": round(dps_ref * h["shares"], 2),
             "yield_on_cost": round(dps_ref / cost * 100, 2) if cost else None,
-            "next_date": ("%d月%d日" % (int(cur[-1]["ex"][5:7]), int(cur[-1]["ex"][8:10]))) if cur else None,
+            "next_date": (("约" + str(nd.month) + "月") if nd else None),
+            "next_iso": nd.isoformat() if nd else None,
         })
         res.append(row)
     return res
@@ -187,10 +208,14 @@ def main():
             else:
                 notes.append(f"离参考价 ¥{ref} 还远，先放着")
 
-        stars = 1
-        if ref and price and price <= ref:
-            stars = 2
-            if s["pool"] and (s.get("position") or 100) <= RULES["position"]["low"]:
+        lowpos = (s.get("position") or 100) <= RULES["position"]["low"]
+        atref = bool(ref and price and price <= ref)
+        stars = 0
+        if s["pool"]:
+            stars = 1
+            if lowpos or atref:
+                stars = 2
+            if lowpos and atref:
                 stars = 3
         s["stars"], s["notes"], s["tags"] = stars, notes, tag
         out["stocks"].append(s)
@@ -211,6 +236,8 @@ def main():
         "window.__DATA__ = " + json.dumps(out, ensure_ascii=False) + ";", encoding="utf-8")
 
     print(f"数据日期 {out['as_of']}　股票 {len(out['stocks'])} 只　ETF {len(out['etfs'])} 只　持仓 {len(out['holdings'])} 条")
+    for h in out["holdings"]:
+        print("  持仓", h.get("name"), h["shares"], "股 · 下笔到账", h.get("next_date"))
     print("\n代码   名称        现价    PB    PE   换手%  股息%  ROE3   位置%  分数  池    星")
     for s in out["stocks"]:
         print(f'{s["code"]} {str(s.get("name","")):<8} {s.get("price") or "—":>7} '
