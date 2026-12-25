@@ -1,0 +1,8 @@
+{
+  "name": "两池价值观察",
+  "short_name": "两池",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#efedf7",
+  "theme_color": "#6c5ce7"
+}
