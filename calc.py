@@ -73,7 +73,7 @@ def ref_price_of(s, tag):
         pct = p["low_pb"]
     else:
         pct = p["normal"]
-        a = low + (high - low) * pct / 100.0
+    a = low + (high - low) * pct / 100.0
     dps = s.get("dps_year")
     if not dps:
         by = s.get("div_by_year") or {}
