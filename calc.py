@@ -78,8 +78,8 @@ def ref_price_of(s, tag):
         pct = p["normal"]
     a = low + (high - low) * pct / 100.0
     b = None
-    if s.get("dps_ttm"):
-        b = s["dps_ttm"] / (RULES["ref_price"]["target_div_yield"] / 100.0)
+    if s.get("dps_year"):
+        b = s["dps_year"] / (RULES["ref_price"]["target_div_yield"] / 100.0)
     cands = [x for x in (a, b) if x is not None]
     if not cands:
         return None, None

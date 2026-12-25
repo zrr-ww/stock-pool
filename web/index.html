@@ -32,12 +32,19 @@ main{padding:2px 12px}
 .kv b{display:block;font-size:14px}
 .kv span{font-size:10px;color:#8a87a3}
 .note{font-size:12px;color:#55526b;margin:2px 0}
+.divs{background:#f8f7fd;border-radius:8px;padding:6px 8px;margin-top:6px;border-left:3px solid #d9d5f0}
 .foot{color:#9a97ad;font-size:11px;text-align:center;padding:18px 16px;line-height:1.7}
 .tip{font-size:12px;color:#6b6884;background:#e8e5f8;border-radius:10px;padding:8px 10px;margin:8px 0}
 .tabbody{padding:2px 12px}
 h3{font-size:14px;margin:16px 0 4px;color:#3f3c58}
 p{margin:5px 0;font-size:13px;color:#4a4763}
 b{color:#2f2c46}
+.inp{width:100%;padding:8px;border:1px solid #d8d5e8;border-radius:8px;font-size:13px;margin-top:6px}
+.ta{width:100%;padding:8px;border:1px solid #d8d5e8;border-radius:8px;font-size:13px;
+ font-family:ui-monospace,Menlo,Consolas,monospace;line-height:1.55;margin-top:6px}
+.btn{border:0;background:#6c5ce7;color:#fff;padding:8px 14px;border-radius:8px;font-size:13px}
+.btn.big{width:100%;padding:12px;font-size:15px;margin-top:6px}
+.row{display:flex;gap:8px;align-items:center;margin-top:8px}
 </style>
 </head>
 <body>
@@ -51,6 +58,7 @@ b{color:#2f2c46}
   <button class="on" data-t="list">榜单解读</button>
   <button data-t="how">方法说明</button>
   <button data-t="gloss">指标解释</button>
+  <button data-t="pool">名单</button>
 </div>
 
 <div class="tabbody" id="tab-list"></div>
@@ -78,13 +86,39 @@ b{color:#2f2c46}
   <h3>② 各列指标释义</h3>
   <p><b>PB / PE</b>：数值越低代表估值越便宜。</p>
   <p><b>ROE</b>：净利润÷净资产，衡量盈利效率；≥15% 通常代表优质生意。</p>
-  <p><b>股息率</b>：最近完整财年公告分红合计÷现价。</p>
+  <p><b>股息率</b>：<b>本自然年已实施的分红 ÷ 现价</b>（不是滚动的 TTM）。年初分红尚未派发时数字会偏低，属正常。</p>
   <p><b>位置%</b>：现价在过去一年价格区间中所处的分位；≤40% 记低位，≥90% 记高位。</p>
   <p><b>参考价</b>：取「一年低位标准」与「股息估值标准」中更低（更严格）者；距现价低 50% 以上者不予显示。</p>
   <h3>③ 现价状态与星级</h3>
   <p><b>★★★</b> 入池达标 + 位置低 + 已到参考价（最高档）</p>
   <p><b>★★</b> 已到参考价（仅作数据记录）</p>
   <p><b>★</b> 未到参考价</p>
+</div>
+
+<div class="tabbody" id="tab-pool" hidden>
+  <div class="tip">在这里改名单，保存后 GitHub 会自动重跑，1~2 分钟后刷新本页即可看到新数据。<br>需要一次 GitHub Token（只存在你这台设备的浏览器里，不会上传）。</div>
+
+  <div class="card">
+    <div class="note">GitHub Token（填一次就记住）</div>
+    <input id="pat" class="inp" type="password" placeholder="ghp_...">
+    <div class="row">
+      <button class="btn" id="savePat">保存 Token</button>
+      <span class="note" id="patState"></span>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="note">股票池（一行一只：代码 名称，名称可省）</div>
+    <textarea id="poolText" class="ta" rows="12"></textarea>
+  </div>
+
+  <div class="card">
+    <div class="note">ETF 池（一行一只）</div>
+    <textarea id="etfText" class="ta" rows="6"></textarea>
+  </div>
+
+  <button class="btn big" id="savePool">保存并更新</button>
+  <div class="note" id="poolMsg"></div>
 </div>
 
 <div class="foot">
@@ -95,6 +129,7 @@ b{color:#2f2c46}
 <script src="data.js"></script>
 <script>
 var D = window.__DATA__ || {stocks:[], etfs:[], as_of:""};
+var GH = {owner: "zrr-ww", repo: "stock-pool", branch: "main"};
 
 function f(v, d){
   d = (d === undefined ? 2 : d);
@@ -103,6 +138,28 @@ function f(v, d){
 
 document.getElementById("sub").textContent =
   "数据日期 " + (D.as_of || "—") + " · 收盘后更新 · " + D.stocks.length + " 只股票 + " + D.etfs.length + " 只 ETF";
+
+function divBlock(s){
+  var b = s.div_by_year;
+  if(!b) return "";
+  var y = String(s.div_year || "");
+  var cur = b[y] || [];
+  var h = '<div class="divs">';
+  h += '<div class="note"><b>本年度分红 ' + cur.length + ' 次' +
+       (cur.length ? '，合计 ' + f(s.dps_year, 3) + ' 元/股' : '') + '</b></div>';
+  cur.forEach(function(it, i){
+    h += '<div class="note">第 ' + (i + 1) + ' 次 · ' + it.ex + ' · ' + f(it.dps, 3) + ' 元' +
+         (i === cur.length - 1 ? '　← 最近一次' : '') + '</div>';
+  });
+  Object.keys(b).sort().reverse().forEach(function(k){
+    if(k === y) return;
+    var arr = b[k], t = 0;
+    arr.forEach(function(x){ t += x.dps; });
+    h += '<div class="note" style="color:#9a97ad">' + k + ' 年：' + arr.length + ' 次 · ' + f(t, 3) + ' 元</div>';
+  });
+  h += '</div>';
+  return h;
+}
 
 function card(s){
   var stars = "★".repeat(s.stars || 1) + "☆".repeat(3 - (s.stars || 1));
@@ -113,13 +170,13 @@ function card(s){
     '<div class="kv">' +
       '<div><b>' + f(s.pb) + '</b><span>PB</span></div>' +
       '<div><b>' + f(s.pe) + '</b><span>PE</span></div>' +
-      '<div><b>' + f(s.div_yield) + '%</b><span>股息率</span></div>' +
+      '<div><b>' + f(s.div_yield) + '%</b><span>股息(当年)</span></div>' +
       '<div><b>' + f(s.roe3, 1) + '%</b><span>ROE3</span></div>' +
       '<div><b>' + f(s.position, 0) + '%</b><span>位置</span></div>' +
       '<div><b>' + f(s.turnover) + '%</b><span>换手</span></div>' +
       '<div><b>' + (s.div_years == null ? "—" : s.div_years) + '</b><span>连分年</span></div>' +
       '<div><b>' + f(s.score, 0) + '</b><span>质量分</span></div>' +
-    '</div>' + notes + '</div>';
+    '</div>' + notes + divBlock(s) + '</div>';
 }
 
 function etfCard(e){
@@ -127,11 +184,11 @@ function etfCard(e){
     '<div class="top"><div><span class="name">' + (e.name || "") + '</span><span class="code">' + e.code + '</span></div>' +
     '<div><span class="px">¥' + f(e.price) + '</span></div></div>' +
     '<div class="kv">' +
+      '<div><b>' + f(e.div_yield) + '%</b><span>股息(当年)</span></div>' +
       '<div><b>' + f(e.position, 0) + '%</b><span>位置</span></div>' +
       '<div><b>' + f((e.mktcap || 0) / 1e8, 0) + '</b><span>规模(亿)</span></div>' +
-      '<div><b>' + f(e.pct) + '%</b><span>涨跌</span></div>' +
-      '<div><b>' + (e.discount == null ? "—" : f(e.discount) + "%") + '</b><span>折价率</span></div>' +
-    '</div></div>';
+      '<div><b>' + f(e.pct) + '</b><span>涨跌</span></div>' +
+    '</div>' + divBlock(e) + '</div>';
 }
 
 function sec(title, sub, arr, fn){
@@ -156,13 +213,75 @@ var html =
 
 document.getElementById("tab-list").innerHTML = html || '<div class="tip">没有数据，请先运行 calc.py</div>';
 
+/* ---------- 名单编辑（GitHub API） ---------- */
+function ghHeaders(){
+  return {"Authorization": "Bearer " + (localStorage.getItem("ghpat") || ""),
+          "Accept": "application/vnd.github+json", "Content-Type": "application/json"};
+}
+function b64(str){
+  var bytes = new TextEncoder().encode(str), bin = "";
+  bytes.forEach(function(b){ bin += String.fromCharCode(b); });
+  return btoa(bin);
+}
+function ghGet(path){
+  return fetch("https://api.github.com/repos/" + GH.owner + "/" + GH.repo + "/contents/" + path +
+               "?ref=" + GH.branch, {headers: ghHeaders()}).then(function(r){
+    if(!r.ok) throw new Error("读取 " + path + " 失败：" + r.status);
+    return r.json();
+  }).then(function(j){
+    var bin = atob(j.content.replace(/\n/g, ""));
+    var arr = Uint8Array.from(bin, function(c){ return c.charCodeAt(0); });
+    return {text: new TextDecoder().decode(arr), sha: j.sha};
+  });
+}
+function ghPut(path, text, sha, msg){
+  return fetch("https://api.github.com/repos/" + GH.owner + "/" + GH.repo + "/contents/" + path, {
+    method: "PUT", headers: ghHeaders(),
+    body: JSON.stringify({message: msg, content: b64(text), sha: sha, branch: GH.branch})
+  }).then(function(r){
+    if(!r.ok) throw new Error("写入 " + path + " 失败：" + r.status + " " + r.statusText);
+    return r.json();
+  });
+}
+function loadPool(){
+  var msg = document.getElementById("poolMsg");
+  if(!localStorage.getItem("ghpat")){ msg.textContent = "先填上面的 Token"; return; }
+  msg.textContent = "读取名单…";
+  Promise.all([ghGet("pool.txt"), ghGet("etf.txt")]).then(function(a){
+    document.getElementById("poolText").value = a[0].text;
+    document.getElementById("etfText").value = a[1].text;
+    msg.textContent = "已读取当前名单";
+  }).catch(function(e){ msg.textContent = e.message; });
+}
+document.getElementById("savePat").onclick = function(){
+  var t = document.getElementById("pat").value.trim();
+  if(!t) return;
+  localStorage.setItem("ghpat", t);
+  document.getElementById("patState").textContent = "已记住";
+  loadPool();
+};
+document.getElementById("savePool").onclick = function(){
+  var msg = document.getElementById("poolMsg");
+  msg.textContent = "保存中…";
+  Promise.all([ghGet("pool.txt"), ghGet("etf.txt")]).then(function(old){
+    var p = document.getElementById("poolText").value.trim() + "\n";
+    var e = document.getElementById("etfText").value.trim() + "\n";
+    return ghPut("pool.txt", p, old[0].sha, "update pool.txt")
+      .then(function(){ return ghPut("etf.txt", e, old[1].sha, "update etf.txt"); });
+  }).then(function(){
+    msg.textContent = "已保存，GitHub 正在重跑，1~2 分钟后刷新本页";
+  }).catch(function(err){ msg.textContent = "失败：" + err.message; });
+};
+
+/* ---------- tab 切换 ---------- */
 document.querySelectorAll(".tabs button").forEach(function(b){
   b.onclick = function(){
     document.querySelectorAll(".tabs button").forEach(function(x){ x.classList.remove("on"); });
     b.classList.add("on");
-    ["list", "how", "gloss"].forEach(function(t){
+    ["list", "how", "gloss", "pool"].forEach(function(t){
       document.getElementById("tab-" + t).hidden = (t !== b.dataset.t);
     });
+    if(b.dataset.t === "pool") loadPool();
   };
 });
 </script>
