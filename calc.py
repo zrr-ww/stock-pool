@@ -3,7 +3,7 @@
 calc.py —— 规则层：raw.json + rules.json + holdings.txt → data.json / web/data.js
 """
 import json
-from datetime import date
+from datetime import date, datetime
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
@@ -102,12 +102,17 @@ def read_holdings():
             cost = float(parts[2]) if len(parts) > 2 else 0.0
         except ValueError:
             continue
-        out.append({"code": code, "shares": shares, "cost": cost})
+        start = None
+        if len(parts) > 3:
+            try:
+                start = datetime.strptime(parts[3], "%Y-%m-%d").date()
+            except ValueError:
+                start = None
+        out.append({"code": code, "shares": shares, "cost": cost, "start": start})
     return out
 
 
 def next_div_date(cur):
-    """今天之后的下一个除息日：今年的日期里找；都过了就顺延到明年"""
     if not cur:
         return None
     t = date.today()
@@ -145,6 +150,22 @@ def build_holdings(stocks, etfs):
         prev = by.get(str(ycur - 1)) or cur
         dps_ref = round(sum(x["dps"] for x in prev), 4)
         nd = next_div_date(cur)
+
+        annual = round(dps_ref * h["shares"], 2)
+        if h.get("start"):
+            st = h["start"]
+            days = max((date.today() - st).days, 1)
+            got_ps = 0.0
+            for items in by.values():
+                for x in items:
+                    if st.isoformat() <= x["ex"] <= date.today().isoformat():
+                        got_ps += x["dps"]
+            got_sum = round(got_ps * h["shares"], 2)
+            start_s, days_out = st.isoformat(), days
+        else:
+            got_sum = round(dps_year * h["shares"], 2)
+            start_s, days_out = None, 365
+
         row.update({
             "name": b.get("name"), "price": price,
             "div_yield": b.get("div_yield"),
@@ -153,9 +174,12 @@ def build_holdings(stocks, etfs):
             "pnl": round((price - cost) * h["shares"], 2),
             "pnl_pct": round((price - cost) / cost * 100, 2) if cost else None,
             "received": round(dps_year * h["shares"], 2),
+            "got": got_sum,
+            "days": days_out,
+            "start": start_s,
             "dps_ref": dps_ref,
-            "annual_div": round(dps_ref * h["shares"], 2),
-            "yield_on_cost": round(dps_ref / cost * 100, 2) if cost else None,
+            "annual_div": annual,
+            "yield_on_cost": round(annual / (cost * h["shares"]) * 100, 2) if cost and h["shares"] else None,
             "next_date": (("约" + str(nd.month) + "月") if nd else None),
             "next_iso": nd.isoformat() if nd else None,
         })
@@ -237,7 +261,8 @@ def main():
 
     print(f"数据日期 {out['as_of']}　股票 {len(out['stocks'])} 只　ETF {len(out['etfs'])} 只　持仓 {len(out['holdings'])} 条")
     for h in out["holdings"]:
-        print("  持仓", h.get("name"), h["shares"], "股 · 下笔到账", h.get("next_date"))
+        print("  持仓", h.get("name"), h.get("shares"), "股 · 建仓", h.get("start"), "· 持有", h.get("days"),
+              "天 · 已收", h.get("got"), "· 年化", h.get("annual_div"), "· 下笔", h.get("next_date"))
     print("\n代码   名称        现价    PB    PE   换手%  股息%  ROE3   位置%  分数  池    星")
     for s in out["stocks"]:
         print(f'{s["code"]} {str(s.get("name","")):<8} {s.get("price") or "—":>7} '
