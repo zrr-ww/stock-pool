@@ -1,6 +1,6 @@
 {
  "as_of": "2026-12-25",
- "generated_at": "2026-12-25 10:05:51",
+ "generated_at": "2026-12-25 10:24:17",
  "stocks": [
   {
    "code": "601318",
@@ -398,9 +398,7 @@
   },
   {
    "code": "601857",
-   "errors": [
-    "roe:HTTPSConnectionPool(host='money.finance.sina.com.cn', port=443): Read timed out. (read timeout=10)"
-   ],
+   "errors": [],
    "name": "中国石油",
    "price": 12.66,
    "pct": 1.2,
@@ -461,9 +459,15 @@
    },
    "div_years": 20,
    "last_div_year": 2026,
+   "roe3": 10.64,
+   "roe_list": [
+    11.14,
+    10.87,
+    9.92
+   ],
    "year_low": 8.33,
    "year_high": 14.07,
-   "score": 42.3,
+   "score": 38.9,
    "pool": null,
    "near": false,
    "ref_price": 10.05,
@@ -720,9 +724,7 @@
   },
   {
    "code": "600900",
-   "errors": [
-    "roe:HTTPSConnectionPool(host='money.finance.sina.com.cn', port=443): Read timed out. (read timeout=10)"
-   ],
+   "errors": [],
    "name": "长江电力",
    "price": 30.91,
    "pct": -0.03,
@@ -775,16 +777,22 @@
    },
    "div_years": 23,
    "last_div_year": 2025,
+   "roe3": 14.86,
+   "roe_list": [
+    13.53,
+    15.45,
+    15.59
+   ],
    "year_low": 24.38,
    "year_high": 32.25,
-   "score": 14.4,
+   "score": 25.9,
    "pool": null,
-   "near": false,
+   "near": true,
    "ref_price": 20.0,
    "ref_src": "股息估值",
    "stars": 1,
    "notes": [
-    "未过门槛：ROE None%（需 ≥ 12.0%）；股息 3.24%（需 ≥ 4.5%）",
+    "未过门槛：股息 3.24%（需 ≥ 4.5%）",
     "离参考价 ¥20.0 还远，先放着"
    ],
    "tags": [
@@ -793,6 +801,108 @@
   }
  ],
  "etfs": [
+  {
+   "code": "513530",
+   "errors": [],
+   "name": "港股通红利ETF华泰柏瑞",
+   "price": 1.504,
+   "pct": 0.27,
+   "amount": 18332.0,
+   "mktcap": 7936000000.0,
+   "float_cap": 7936000000.0,
+   "date": "2026-12-25",
+   "close": 1.5,
+   "position": 53.5,
+   "dps_year": 0.12,
+   "div_year": 2026,
+   "div_yield": 7.98,
+   "div_count_year": 12,
+   "div_seq": 12,
+   "div_by_year": {
+    "2026": [
+     {
+      "ex": "2026-01-21",
+      "dps": 0.01
+     },
+     {
+      "ex": "2026-02-26",
+      "dps": 0.01
+     },
+     {
+      "ex": "2026-03-23",
+      "dps": 0.01
+     },
+     {
+      "ex": "2026-04-20",
+      "dps": 0.01
+     },
+     {
+      "ex": "2026-05-18",
+      "dps": 0.01
+     },
+     {
+      "ex": "2026-06-15",
+      "dps": 0.01
+     },
+     {
+      "ex": "2026-07-20",
+      "dps": 0.01
+     },
+     {
+      "ex": "2026-08-17",
+      "dps": 0.01
+     },
+     {
+      "ex": "2026-09-14",
+      "dps": 0.01
+     },
+     {
+      "ex": "2026-10-19",
+      "dps": 0.01
+     },
+     {
+      "ex": "2026-11-16",
+      "dps": 0.01
+     },
+     {
+      "ex": "2026-12-14",
+      "dps": 0.01
+     }
+    ],
+    "2025": [
+     {
+      "ex": "2025-06-16",
+      "dps": 0.02
+     },
+     {
+      "ex": "2025-07-14",
+      "dps": 0.02
+     },
+     {
+      "ex": "2025-08-18",
+      "dps": 0.01
+     },
+     {
+      "ex": "2025-09-15",
+      "dps": 0.01
+     },
+     {
+      "ex": "2025-10-20",
+      "dps": 0.01
+     },
+     {
+      "ex": "2025-11-17",
+      "dps": 0.01
+     },
+     {
+      "ex": "2025-12-15",
+      "dps": 0.01
+     }
+    ]
+   },
+   "year_low": 1.361,
+   "year_high": 1.621
+  },
   {
    "code": "515080",
    "errors": [],
