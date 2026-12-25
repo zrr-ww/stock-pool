@@ -4,6 +4,13 @@ on:
   schedule:
     - cron: "30 8 * * 1-5"   # UTC 08:30 = 北京时间 16:30（周一至周五）
   workflow_dispatch:
+  push:
+    paths:
+      - "pool.txt"
+      - "etf.txt"
+      - "rules.json"
+      - "web/index.html"
+      - ".github/workflows/update.yml"
 
 permissions:
   contents: write
