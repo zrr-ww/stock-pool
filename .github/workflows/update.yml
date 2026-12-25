@@ -11,7 +11,8 @@ on:
       - "rules.json"
       - "web/index.html"
       - ".github/workflows/update.yml"
-
+      - "calc.py"
+      - "fetch.py"
 permissions:
   contents: write
   pages: write
