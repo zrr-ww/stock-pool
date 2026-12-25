@@ -1,6 +1,6 @@
 {
  "as_of": "2026-12-25",
- "generated_at": "2026-12-25 09:58:21",
+ "generated_at": "2026-12-25 10:05:51",
  "stocks": [
   {
    "code": "601318",
@@ -398,7 +398,9 @@
   },
   {
    "code": "601857",
-   "errors": [],
+   "errors": [
+    "roe:HTTPSConnectionPool(host='money.finance.sina.com.cn', port=443): Read timed out. (read timeout=10)"
+   ],
    "name": "中国石油",
    "price": 12.66,
    "pct": 1.2,
@@ -459,15 +461,9 @@
    },
    "div_years": 20,
    "last_div_year": 2026,
-   "roe3": 10.64,
-   "roe_list": [
-    11.14,
-    10.87,
-    9.92
-   ],
    "year_low": 8.33,
    "year_high": 14.07,
-   "score": 38.9,
+   "score": 42.3,
    "pool": null,
    "near": false,
    "ref_price": 10.05,
@@ -724,7 +720,9 @@
   },
   {
    "code": "600900",
-   "errors": [],
+   "errors": [
+    "roe:HTTPSConnectionPool(host='money.finance.sina.com.cn', port=443): Read timed out. (read timeout=10)"
+   ],
    "name": "长江电力",
    "price": 30.91,
    "pct": -0.03,
@@ -777,22 +775,16 @@
    },
    "div_years": 23,
    "last_div_year": 2025,
-   "roe3": 14.86,
-   "roe_list": [
-    13.53,
-    15.45,
-    15.59
-   ],
    "year_low": 24.38,
    "year_high": 32.25,
-   "score": 25.9,
+   "score": 14.4,
    "pool": null,
-   "near": true,
+   "near": false,
    "ref_price": 20.0,
    "ref_src": "股息估值",
    "stars": 1,
    "notes": [
-    "未过门槛：股息 3.24%（需 ≥ 4.5%）",
+    "未过门槛：ROE None%（需 ≥ 12.0%）；股息 3.24%（需 ≥ 4.5%）",
     "离参考价 ¥20.0 还远，先放着"
    ],
    "tags": [

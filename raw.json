@@ -1,5 +1,5 @@
 {
- "fetched_at": "2026-12-25 09:58:21",
+ "fetched_at": "2026-12-25 10:05:51",
  "stocks": {
   "601919": {
    "code": "601919",
@@ -207,7 +207,9 @@
   },
   "600900": {
    "code": "600900",
-   "errors": [],
+   "errors": [
+    "roe:HTTPSConnectionPool(host='money.finance.sina.com.cn', port=443): Read timed out. (read timeout=10)"
+   ],
    "name": "长江电力",
    "price": 30.91,
    "pct": -0.03,
@@ -261,13 +263,7 @@
     ]
    },
    "div_years": 23,
-   "last_div_year": 2025,
-   "roe3": 14.86,
-   "roe_list": [
-    13.53,
-    15.45,
-    15.59
-   ]
+   "last_div_year": 2025
   },
   "601088": {
    "code": "601088",
@@ -407,7 +403,9 @@
   },
   "601857": {
    "code": "601857",
-   "errors": [],
+   "errors": [
+    "roe:HTTPSConnectionPool(host='money.finance.sina.com.cn', port=443): Read timed out. (read timeout=10)"
+   ],
    "name": "中国石油",
    "price": 12.66,
    "pct": 1.2,
@@ -469,13 +467,7 @@
     ]
    },
    "div_years": 20,
-   "last_div_year": 2026,
-   "roe3": 10.64,
-   "roe_list": [
-    11.14,
-    10.87,
-    9.92
-   ]
+   "last_div_year": 2026
   },
   "000895": {
    "code": "000895",
