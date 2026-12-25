@@ -1,42 +1,7 @@
 {
  "as_of": "2026-12-25",
- "generated_at": "2026-12-25 16:36:56",
+ "generated_at": "2026-12-25 09:04:09",
  "stocks": [
-  {
-   "code": "600019",
-   "errors": [
-    "roe:no text parsed from document (line 0)"
-   ],
-   "name": "宝钢股份",
-   "price": 5.85,
-   "pct": -0.51,
-   "turnover": 0.46,
-   "pe": 13.96,
-   "pb": 0.62,
-   "mktcap": 127425000000.0,
-   "float_cap": 125272000000.0,
-   "date": "2026-12-25",
-   "close": 5.85,
-   "position": 33.0,
-   "dps_ttm": 0.31,
-   "div_yield": 5.3,
-   "div_years": 27,
-   "last_div_year": 2026,
-   "year_low": 5.17,
-   "year_high": 7.23,
-   "score": 81.5,
-   "pool": "low_pb",
-   "ref_price": 5.79,
-   "ref_src": "低位标准",
-   "stars": 1,
-   "notes": [
-    "四条全中 + 质量分 81.5 → 低估池",
-    "现价还没到参考价 ¥5.79（低位标准），到达后可列入观察名单"
-   ],
-   "tags": [
-    "central_soe"
-   ]
-  },
   {
    "code": "000651",
    "errors": [],
@@ -226,6 +191,45 @@
    ],
    "tags": [
     "local_soe"
+   ]
+  },
+  {
+   "code": "600019",
+   "errors": [],
+   "name": "宝钢股份",
+   "price": 5.85,
+   "pct": -0.51,
+   "turnover": 0.46,
+   "pe": 13.96,
+   "pb": 0.62,
+   "mktcap": 127425000000.0,
+   "float_cap": 125272000000.0,
+   "date": "2026-12-25",
+   "close": 5.85,
+   "position": 33.0,
+   "dps_ttm": 0.31,
+   "div_yield": 5.3,
+   "div_years": 27,
+   "last_div_year": 2026,
+   "roe3": 4.88,
+   "roe_list": [
+    5.96,
+    3.67,
+    5.02
+   ],
+   "year_low": 5.17,
+   "year_high": 7.23,
+   "score": 64.3,
+   "pool": "low_pb",
+   "ref_price": 5.79,
+   "ref_src": "低位标准",
+   "stars": 1,
+   "notes": [
+    "四条全中 + 质量分 64.3 → 低估池",
+    "现价还没到参考价 ¥5.79（低位标准），到达后可列入观察名单"
+   ],
+   "tags": [
+    "central_soe"
    ]
   },
   {

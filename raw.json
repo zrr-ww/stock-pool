@@ -1,5 +1,5 @@
 {
- "fetched_at": "2026-12-25 16:36:56",
+ "fetched_at": "2026-12-25 09:04:09",
  "stocks": {
   "601166": {
    "code": "601166",
@@ -408,9 +408,7 @@
   },
   "600019": {
    "code": "600019",
-   "errors": [
-    "roe:no text parsed from document (line 0)"
-   ],
+   "errors": [],
    "name": "宝钢股份",
    "price": 5.85,
    "pct": -0.51,
@@ -427,7 +425,13 @@
    "dps_ttm": 0.31,
    "div_yield": 5.3,
    "div_years": 27,
-   "last_div_year": 2026
+   "last_div_year": 2026,
+   "roe3": 4.88,
+   "roe_list": [
+    5.96,
+    3.67,
+    5.02
+   ]
   },
   "000895": {
    "code": "000895",
