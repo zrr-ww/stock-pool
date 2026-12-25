@@ -1,7 +1,6 @@
 # -*- coding: utf-8 -*-
 """
-calc.py —— 规则层：raw.json + rules.json → data.json
-所有阈值来自 rules.json，改阈值不用动这里。
+calc.py —— 规则层：raw.json + rules.json + holdings.txt → data.json / web/data.js
 """
 import json
 from pathlib import Path
@@ -17,7 +16,6 @@ def clamp(x, a, b):
 
 
 def lin(v, lo, hi, full):
-    """线性给分：v=lo→0，v=hi→full（lo 可大于 hi，表示越低越好）"""
     if v is None:
         return None
     if lo == hi:
@@ -26,7 +24,6 @@ def lin(v, lo, hi, full):
 
 
 def gate_checks(s):
-    """两个池子的门槛：[(是否通过, 文案), ...]"""
     g1, g2 = RULES["low_pb"]["gate"], RULES["high_roe"]["gate"]
     low = [
         (s.get("pb") is not None and s["pb"] <= g1["pb_max"], f'PB {s.get("pb")}（需 ≤ {g1["pb_max"]}）'),
@@ -41,8 +38,8 @@ def gate_checks(s):
     ]
     return low, high
 
+
 def score_of(s):
-    """v1 简化打分：只用目前抓得到的 6 项，按权重折算到 100"""
     parts = {
         "div_yield": lin(s.get("div_yield"), 3, 6, 16),
         "roe": lin(s.get("roe3"), 8, 18, 11),
@@ -61,7 +58,6 @@ def score_of(s):
 
 
 def ref_price_of(s, tag):
-    """参考价 = min(一年低位标准, 股息估值标准)"""
     low, high = s.get("year_low"), s.get("year_high")
     if low is None or high is None or high <= low:
         return None, None
@@ -87,6 +83,65 @@ def ref_price_of(s, tag):
     return round(ref, 2), ("低位标准" if ref == a else "股息估值")
 
 
+def read_holdings():
+    p = ROOT / "holdings.txt"
+    if not p.exists():
+        return []
+    out = []
+    for line in p.read_text(encoding="utf-8").splitlines():
+        line = line.split("#")[0].strip()
+        if not line:
+            continue
+        parts = line.replace(",", " ").replace("，", " ").split()
+        if len(parts) < 2:
+            continue
+        code = parts[0].zfill(6)
+        try:
+            shares = float(parts[1])
+            cost = float(parts[2]) if len(parts) > 2 else 0.0
+        except ValueError:
+            continue
+        out.append({"code": code, "shares": shares, "cost": cost})
+    return out
+
+
+def build_holdings(stocks, etfs):
+    idx = {}
+    for x in stocks + etfs:
+        idx[x["code"]] = x
+    res = []
+    for h in read_holdings():
+        b = idx.get(h["code"])
+        row = {"code": h["code"], "shares": h["shares"], "cost": h["cost"]}
+        if not b:
+            row["name"] = h["code"]
+            res.append(row)
+            continue
+        price = b.get("price") or 0
+        cost = h["cost"] if (h["cost"] and h["cost"] > 0) else price
+        dps_year = b.get("dps_year") or 0
+        ycur = b.get("div_year") or 0
+        by = b.get("div_by_year") or {}
+        cur = by.get(str(ycur)) or []
+        prev = by.get(str(ycur - 1)) or cur
+        dps_ref = round(sum(x["dps"] for x in prev), 4)
+        row.update({
+            "name": b.get("name"), "price": price,
+            "div_yield": b.get("div_yield"),
+            "mv": round(price * h["shares"], 2),
+            "cost_mv": round(cost * h["shares"], 2),
+            "pnl": round((price - cost) * h["shares"], 2),
+            "pnl_pct": round((price - cost) / cost * 100, 2) if cost else None,
+            "received": round(dps_year * h["shares"], 2),
+            "dps_ref": dps_ref,
+            "annual_div": round(dps_ref * h["shares"], 2),
+            "yield_on_cost": round(dps_ref / cost * 100, 2) if cost else None,
+            "next_date": ("%d月%d日" % (int(cur[-1]["ex"][5:7]), int(cur[-1]["ex"][8:10]))) if cur else None,
+        })
+        res.append(row)
+    return res
+
+
 def main():
     out = {"as_of": RAW["fetched_at"][:10], "generated_at": RAW["fetched_at"],
            "stocks": [], "etfs": []}
@@ -109,7 +164,7 @@ def main():
         elif ok_high:
             s["pool"] = "high_roe"
 
-        notes, miss = [], []
+        notes = []
         if s["pool"] == "low_pb":
             notes.append(f'四条全中 + 质量分 {score} → 低估池')
         elif s["pool"] == "high_roe":
@@ -148,12 +203,14 @@ def main():
             d["year_low"], d["year_high"] = d.pop("low"), d.pop("high")
         out["etfs"].append(d)
 
+    out["holdings"] = build_holdings(out["stocks"], out["etfs"])
+
     (ROOT / "data.json").write_text(json.dumps(out, ensure_ascii=False, indent=1), encoding="utf-8")
     (ROOT / "web").mkdir(exist_ok=True)
     (ROOT / "web" / "data.js").write_text(
         "window.__DATA__ = " + json.dumps(out, ensure_ascii=False) + ";", encoding="utf-8")
 
-    print(f"数据日期 {out['as_of']}　股票 {len(out['stocks'])} 只　ETF {len(out['etfs'])} 只")
+    print(f"数据日期 {out['as_of']}　股票 {len(out['stocks'])} 只　ETF {len(out['etfs'])} 只　持仓 {len(out['holdings'])} 条")
     print("\n代码   名称        现价    PB    PE   换手%  股息%  ROE3   位置%  分数  池    星")
     for s in out["stocks"]:
         print(f'{s["code"]} {str(s.get("name","")):<8} {s.get("price") or "—":>7} '

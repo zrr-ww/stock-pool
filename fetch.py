@@ -10,6 +10,7 @@ fetch.py —— 两池选股 · 数据抓取层（只抓、不算）
 import argparse
 import json
 import time
+import re
 from datetime import date, timedelta
 from pathlib import Path
 
@@ -55,8 +56,11 @@ def read_list(fname):
         line = line.split("#")[0].strip()
         if not line:
             continue
-        code = line.split()[0].zfill(6)
-        if code.isdigit() and code not in seen:
+        m = re.search(r"(\d{6})", line)
+        if not m:
+            continue
+        code = m.group(1)
+        if code not in seen:
             seen.add(code)
             out.append(code)
     return out
@@ -172,8 +176,16 @@ def div_info(code, price):
 
 # ---------- 4. ROE（新浪，近 3 年年报平均） ----------
 def roe_info(code):
-    df = ak.stock_financial_analysis_indicator(symbol=code,
-                                              start_year=str(date.today().year - 4))
+    df = None
+    for k in range(3):
+        try:
+            df = ak.stock_financial_analysis_indicator(symbol=code,
+                                                      start_year=str(date.today().year - 4))
+            break
+        except Exception:
+            if k == 2:
+                raise
+            time.sleep(5)
     if df is None or df.empty or "净资产收益率(%)" not in df.columns:
         return {}
     df = df.copy()
@@ -190,7 +202,6 @@ def roe_info(code):
         return {}
     return {"roe3": round(float(s.mean()), 2),
             "roe_list": [round(float(x), 2) for x in s]}
-
 
 # ---------- 5. 基金分红（ETF） ----------
 def etf_div_map():
@@ -325,4 +336,4 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    main()	
