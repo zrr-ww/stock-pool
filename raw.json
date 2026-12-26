@@ -1,5 +1,5 @@
 {
- "fetched_at": "2026-12-26 10:51:37",
+ "fetched_at": "2026-12-26 12:16:21",
  "stocks": {
   "601919": {
    "code": "601919",
@@ -71,7 +71,14 @@
     12.17,
     20.92,
     13.29
-   ]
+   ],
+   "gross_margin": null,
+   "net_margin": 16.0489,
+   "debt_ratio": 41.4157,
+   "ocf_ps": 2.9404,
+   "eps": 2.2743,
+   "np_growth": -36.4064,
+   "rev_growth": -6.1384
   },
   "600036": {
    "code": "600036",
@@ -131,7 +138,14 @@
     13.62,
     12.1,
     11.8
-   ]
+   ],
+   "gross_margin": null,
+   "net_margin": null,
+   "debt_ratio": 90.2001,
+   "ocf_ps": 17.9009,
+   "eps": 5.9923,
+   "np_growth": 1.0477,
+   "rev_growth": null
   },
   "601318": {
    "code": "601318",
@@ -203,7 +217,14 @@
     9.53,
     13.63,
     13.47
-   ]
+   ],
+   "gross_margin": null,
+   "net_margin": null,
+   "debt_ratio": 89.8119,
+   "ocf_ps": 36.3732,
+   "eps": 8.7422,
+   "np_growth": 7.8837,
+   "rev_growth": null
   },
   "600900": {
    "code": "600900",
@@ -267,7 +288,14 @@
     13.53,
     15.45,
     15.59
-   ]
+   ],
+   "gross_margin": null,
+   "net_margin": 40.5247,
+   "debt_ratio": 58.2695,
+   "ocf_ps": 2.4752,
+   "eps": 1.4284,
+   "np_growth": 6.1314,
+   "rev_growth": 2.0713
   },
   "601088": {
    "code": "601088",
@@ -331,7 +359,14 @@
     14.61,
     13.74,
     12.92
-   ]
+   ],
+   "gross_margin": null,
+   "net_margin": 21.2884,
+   "debt_ratio": 23.3066,
+   "ocf_ps": 3.7778,
+   "eps": 3.1599,
+   "np_growth": -8.8318,
+   "rev_growth": -12.8434
   },
   "600938": {
    "code": "600938",
@@ -403,7 +438,14 @@
     18.58,
     18.45,
     15.21
-   ]
+   ],
+   "gross_margin": null,
+   "net_margin": 30.6735,
+   "debt_ratio": 26.7054,
+   "ocf_ps": 4.3981,
+   "eps": 2.5699,
+   "np_growth": -11.4754,
+   "rev_growth": -5.2998
   },
   "601857": {
    "code": "601857",
@@ -475,7 +517,14 @@
     11.14,
     10.87,
     9.92
-   ]
+   ],
+   "gross_margin": null,
+   "net_margin": 6.0048,
+   "debt_ratio": 36.3671,
+   "ocf_ps": 2.2539,
+   "eps": 0.9398,
+   "np_growth": -6.3903,
+   "rev_growth": -2.5021
   },
   "000895": {
    "code": "000895",
@@ -543,7 +592,14 @@
     24.24,
     23.62,
     23.9
-   ]
+   ],
+   "gross_margin": null,
+   "net_margin": 8.7054,
+   "debt_ratio": 45.3234,
+   "ocf_ps": 2.1221,
+   "eps": 1.4893,
+   "np_growth": 2.0805,
+   "rev_growth": -0.4822
   },
   "000333": {
    "code": "000333",
@@ -607,7 +663,14 @@
     20.7,
     17.78,
     19.69
-   ]
+   ],
+   "gross_margin": null,
+   "net_margin": 9.7535,
+   "debt_ratio": 61.165,
+   "ocf_ps": 7.0218,
+   "eps": 5.8601,
+   "np_growth": 14.8694,
+   "rev_growth": 12.1091
   },
   "601229": {
    "code": "601229",
@@ -675,7 +738,14 @@
     9.45,
     9.27,
     9.44
-   ]
+   ],
+   "gross_margin": null,
+   "net_margin": null,
+   "debt_ratio": 92.2471,
+   "ocf_ps": -4.7689,
+   "eps": 1.7012,
+   "np_growth": 2.5966,
+   "rev_growth": null
   }
  },
  "etfs": {
