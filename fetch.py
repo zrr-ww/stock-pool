@@ -212,7 +212,7 @@ def roe_info(code):
                 except Exception:
                     return None
 
-            out["gross_margin"] = _g("销售毛利率(%)")
+            out["gross_margin"] = _g("销售毛利率(%)") or _g("主营业务利润率(%)")
             out["net_margin"] = _g("销售净利率(%)")
             out["debt_ratio"] = _g("资产负债率(%)")
             out["ocf_ps"] = _g("每股经营性现金流(元)")

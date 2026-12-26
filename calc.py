@@ -218,15 +218,15 @@ def main():
             hard.append("净利 %s%%（单年 −10%%+）" % s["np_growth"])
         if s.get("rev_growth") is not None and s["rev_growth"] < hard_cfg.get("rev_growth_min", -10):
             hard.append("营收 %s%%（单年 −10%%+）" % s["rev_growth"])
-        is_bank = any(str(t) == "ind:银行" for t in (tag or []))
-        if s.get("debt_ratio") is not None and (not is_bank) and s["debt_ratio"] > hard_cfg.get("debt_max", 75):
+        is_fin = any(str(t) in ("ind:银行", "ind:保险", "ind:证券") for t in (tag or []))
+        if s.get("debt_ratio") is not None and (not is_fin) and s["debt_ratio"] > hard_cfg.get("debt_max", 75):
             hard.append("负债率 %s%% > 75%%" % s["debt_ratio"])
         if s.get("payout") is not None and (s["payout"] > soft_cfg.get("payout_max", 70)
                                             or s["payout"] < soft_cfg.get("payout_min", 30)):
             soft.append("分红率 %s%%" % s["payout"])
         if s.get("ocf_ps") and s.get("dps_year"):
             s["ocf_cover"] = round(s["ocf_ps"] / s["dps_year"], 2)
-            if s["ocf_cover"] < soft_cfg.get("ocf_cover_min", 1.0):
+            if (not is_fin) and s["ocf_cover"] < soft_cfg.get("ocf_cover_min", 1.0):
                 soft.append("经营现金流只够分红 %s 倍" % s["ocf_cover"])
 
         if hard:
