@@ -290,13 +290,48 @@ def main():
 
     out["stocks"].sort(key=lambda x: (0 if x["pool"] else 1, -x["score"]))
 
+    ef = RULES.get("etf", {}) or {}
     for code, d in RAW["etfs"].items():
         d = dict(d)
         if d.get("low") is not None:
             d["year_low"], d["year_high"] = d.pop("low"), d.pop("high")
+        cfg = (ef.get("targets", {}) or {}).get(code, {})
+        ty = cfg.get("target_yield") or ef.get("target_yield", 0.05)
+        dps = d.get("dps_year") or 0
+        ref = round(dps / ty, 3) if dps else None
+        d["ref_price"] = ref
+        lowv, highv = d.get("year_low"), d.get("year_high")
+        buys = []
+        if lowv is not None and highv is not None and highv > lowv:
+            for pct in (60, 40, 20):
+                buys.append(round(lowv + (highv - lowv) * pct / 100.0, 3))
+        d["buy_levels"] = buys
+        notes = []
+        if ref:
+            notes.append("参考价 ¥%s（D%s ÷ %.0f%%）" % (ref, dps, ty * 100))
+        if buys:
+            notes.append("三档买点 %s（分位 60/40/20）" % " / ".join([str(x) for x in buys]))
+        notes.append("卖出：每份 +8%；指数股息率 <4% 清仓")
+        if cfg.get("fee") is not None:
+            notes.append("费率 %s%%" % cfg["fee"])
+        d["notes"] = notes
         out["etfs"].append(d)
 
+
     out["holdings"] = build_holdings(out["stocks"], out["etfs"])
+
+    total = RULES.get("total_assets") or 0
+    tw = RULES.get("target_weights", {}) or {}
+    for h in out["holdings"]:
+        if total:
+            h["weight"] = round((h.get("mv") or 0) / total * 100, 1)
+        if h["code"] in tw:
+            h["target"] = tw[h["code"]]
+            if h.get("weight") is not None:
+                h["weight_diff"] = round(h["weight"] - h["target"], 1)
+    out["total_assets"] = total
+    if total:
+        out["cash"] = round(total - sum((h.get("mv") or 0) for h in out["holdings"]), 2)
 
     (ROOT / "data.json").write_text(json.dumps(out, ensure_ascii=False, indent=1), encoding="utf-8")
     (ROOT / "web").mkdir(exist_ok=True)

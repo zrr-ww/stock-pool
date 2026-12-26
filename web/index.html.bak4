@@ -1,0 +1,453 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#6c5ce7">
+<title>两池价值观察</title>
+<link rel="manifest" href="manifest.json">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:#efedf7;color:#1d1c24;padding-bottom:30px;
+ font:15px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}
+.wrap{max-width:1180px;margin:0 auto}
+header{background:linear-gradient(135deg,#6c5ce7,#8f7df2);color:#fff;padding:18px 16px 14px;border-radius:0 0 18px 18px}
+h1{margin:0;font-size:20px;letter-spacing:.5px}
+.sub{opacity:.88;font-size:12px;margin-top:4px}
+.tabs{display:flex;gap:6px;padding:12px 12px 0}
+.tabs button{flex:1;border:0;background:#e2e0ef;color:#5b5876;padding:9px 0;border-radius:10px;font-size:13px}
+.tabs button.on{background:#6c5ce7;color:#fff}
+.sec{margin-top:14px}
+.sec h2{font-size:14px;margin:0 0 8px;color:#4a4763;display:flex;align-items:center;gap:6px}
+.sec h2 small{font-weight:400;color:#8a87a3;font-size:11px}
+.card{background:#fff;border-radius:14px;padding:12px 13px;margin-bottom:10px;box-shadow:0 1px 2px rgba(60,50,120,.08);border-left:4px solid #d9d5f0}
+.card.ok{border-left-color:#22a06b}
+.card.near{border-left-color:#e0a020}
+.card.no{border-left-color:#c8c4d8}
+.top{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.name{font-size:16px;font-weight:600}
+.code{color:#9a97ad;font-size:12px;margin-left:6px}
+.px{font-size:16px;font-weight:600}
+.stars{color:#f2b01e;font-size:12px;letter-spacing:1px}
+.badge{font-size:11px;padding:1px 8px;border-radius:20px;margin-left:6px}
+.badge.ok{background:#e3f6ec;color:#1a7f52}
+.badge.near{background:#fdf1dc;color:#a86a00}
+.badge.no{background:#eeeaf6;color:#8a87a3}
+.kv{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:10px 0 6px}
+.kv div{background:#f4f2fc;border-radius:8px;padding:6px 4px;text-align:center}
+.kv b{display:block;font-size:14px}
+.kv span{font-size:10px;color:#8a87a3}
+.kv div.ok{background:#e3f6ec}
+.kv div.ok b{color:#1a7f52}
+.kv div.near{background:#fdf1dc}
+.kv div.near b{color:#a86a00}
+.kv div.no{background:#fdecec}
+.kv div.no b{color:#c0392b}
+.note{font-size:12px;color:#55526b;margin:2px 0}
+.note.warn{color:#a86a00}
+.note.bad{color:#c0392b}
+.divs{background:#f8f7fd;border-radius:8px;padding:6px 8px;margin-top:6px;border-left:3px solid #d9d5f0}
+.tabbody{padding:2px 12px}
+.cols{display:grid;grid-template-columns:1fr;gap:10px}
+@media(min-width:900px){.cols{grid-template-columns:1.2fr 1fr;align-items:start}}
+.foot{color:#9a97ad;font-size:11px;text-align:center;padding:18px 16px;line-height:1.7}
+.tip{font-size:12px;color:#6b6884;background:#e8e5f8;border-radius:10px;padding:8px 10px;margin:8px 0}
+h3{font-size:14px;margin:16px 0 4px;color:#3f3c58}
+p{margin:5px 0;font-size:13px;color:#4a4763}
+b{color:#2f2c46}
+table{border-collapse:collapse;width:100%;font-size:12px;margin:6px 0}
+th,td{border:1px solid #e2dff0;padding:4px 6px;text-align:center}
+th{background:#f4f2fc;color:#4a4763}
+td.g{background:#e3f6ec;color:#1a7f52}
+td.o{background:#fdf1dc;color:#a86a00}
+td.r{background:#fdecec;color:#c0392b}
+.inp{width:100%;padding:8px;border:1px solid #d8d5e8;border-radius:8px;font-size:13px;margin-top:6px}
+.ta{width:100%;padding:8px;border:1px solid #d8d5e8;border-radius:8px;font-size:13px;
+ font-family:ui-monospace,Menlo,Consolas,monospace;line-height:1.55;margin-top:6px}
+.btn{border:0;background:#6c5ce7;color:#fff;padding:8px 14px;border-radius:8px;font-size:13px}
+.btn.big{width:100%;padding:12px;font-size:15px;margin-top:6px}
+.row{display:flex;gap:8px;align-items:center;margin-top:8px}
+/* ---- 持仓卡 ---- */
+.hcard{background:#fff;border-radius:18px;padding:16px;margin-bottom:14px;box-shadow:0 2px 8px rgba(90,70,40,.10)}
+.hhead{display:flex;justify-content:space-between;align-items:baseline}
+.hname{font-size:18px;font-weight:700}
+.hcode{color:#9a97ad;font-size:12px;margin-left:6px}
+.hval{font-size:22px;font-weight:800}
+.hmeta{font-size:12.5px;color:#7a7790;margin-top:6px}
+.hdark{background:linear-gradient(135deg,#3d2d1c,#2a1f12);color:#fff5e0;border-radius:16px;padding:16px 18px;margin-top:12px}
+.hrow{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:2px}
+.hlab{font-size:12px;color:#c9a86a}
+.hsub{font-size:11px;color:#8f7f63}
+.hbig{font-size:32px;font-weight:800;color:#fff5e0;letter-spacing:.5px;margin:4px 0 2px}
+.hgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px;border-top:1px solid rgba(255,220,150,.16);padding-top:12px}
+.hgrid span{display:block;font-size:11px;color:#c9a86a}
+.hgrid b{font-size:20px;color:#fff5e0}
+.hgrid b.gold{color:#f0c24a}
+.hgrid b.green{color:#8ddc9c}
+/* ---- 汇总条（咖啡·居中） ---- */
+.sum{background:linear-gradient(135deg,#3d2d1c,#2a1f12);box-shadow:0 4px 14px rgba(60,40,20,.30);text-align:center;border-radius:20px;padding:24px 20px}
+.sum .hrow{justify-content:center;gap:12px}
+.sum .hbig{color:#fff5e0}
+.sum .hmeta{color:#c9a86a !important;font-size:13px}
+.sum{background:linear-gradient(135deg,#e4483a,#bd2a1e) !important}
+.sum .hlab,.sum .hsub,.sum .hmeta{color:#ffeae6 !important;font-weight:700 !important}
+.sum .hbig,.sum .hname,.sum .hval{color:#fff !important}
+.hlab,.hsub{font-weight:700 !important}
+.hgrid span{font-weight:700 !important}
+.hmeta{font-weight:600 !important}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>两池价值观察</h1>
+  <div class="sub" id="sub">加载中…</div>
+</header>
+
+<div class="tabs">
+  <button class="on" data-t="list">榜单解读</button>
+  <button data-t="hold">我的持仓</button>
+  <button data-t="rule">规则</button>
+  <button data-t="pool">名单</button>
+</div>
+
+<div class="tabbody" id="tab-list">
+  <div class="cols">
+    <div id="col-stocks"></div>
+    <div id="col-etfs"></div>
+  </div>
+</div>
+
+<div class="tabbody" id="tab-hold" hidden></div>
+
+<div class="tabbody" id="tab-rule" hidden>
+  <div class="tip">卡片上颜色和星星的判定依据都在这；改阈值改 <code>rules.json</code>。</div>
+  <h3>① 两个池子的门槛</h3>
+  <p><b>低估池（低PB档）</b>：PB≤1 · PE≤15 · 换手≤1% · 股息≥5%，四条须全中</p>
+  <p><b>优质池（高ROE档）</b>：ROE≥12% · 连续分红≥5年 · 股息≥4.5%，PB 不设限</p>
+  <h3>② 指标格子的底色</h3>
+  <table>
+    <tr><th>指标</th><th>绿（达标）</th><th>橙（差一点）</th><th>红（不达标）</th></tr>
+    <tr><td>PB</td><td class="g">≤1</td><td class="o">≤1.2</td><td class="r">&gt;1.2</td></tr>
+    <tr><td>PE</td><td class="g">≤15</td><td class="o">≤18</td><td class="r">&gt;18</td></tr>
+    <tr><td>股息(当年)</td><td class="g">≥5%</td><td class="o">≥4.2%</td><td class="r">&lt;4.2%</td></tr>
+    <tr><td>ROE3</td><td class="g">≥12%</td><td class="o">≥10%</td><td class="r">&lt;10%</td></tr>
+    <tr><td>位置</td><td class="g">≤40%</td><td class="o">≤60%</td><td class="r">&gt;60%</td></tr>
+    <tr><td>换手</td><td class="g">≤1%</td><td class="o">≤1.5%</td><td class="r">&gt;1.5%</td></tr>
+    <tr><td>连分年</td><td class="g">≥5</td><td class="o">≥3</td><td class="r">&lt;3</td></tr>
+    <tr><td>质量分</td><td class="g">≥60</td><td class="o">≥50</td><td class="r">&lt;50</td></tr>
+  </table>
+  <h3>③ 卡片左边条 / 标签</h3>
+  <p><b>绿「入池」</b>：门槛全中 → 进池<br><b>橙「差 1 项」</b>：只差一条门槛 → 等达标<br><b>灰「未达标」</b>：差 2 条及以上</p>
+  <h3>④ 星级</h3>
+  <p><b>★★★</b> 入池 + 位置≤40% + 现价≤参考价</p>
+  <p><b>★★</b> 入池，且（位置≤40% 或 现价≤参考价）</p>
+  <p><b>★</b> 入池（其他情况）</p>
+  <p><b>☆☆☆</b> 未入池</p>
+  <h3>⑤ 股息率的算法</h3>
+  <p>本自然年已实施的现金分红 ÷ 现价（不是滚动的 TTM）；年初分红未派时会偏低。</p>
+</div>
+
+<div class="tabbody" id="tab-pool" hidden>
+  <div class="tip">在这里改名单/持仓，保存后 GitHub 自动重跑，1~2 分钟后刷新本页即可。<br>需要一次 GitHub Token（只存在你这台设备的浏览器里）。</div>
+  <div class="card">
+    <div class="note">GitHub Token（填一次就记住）</div>
+    <input id="pat" class="inp" type="password" placeholder="ghp_...">
+    <div class="row">
+      <button class="btn" id="savePat">保存 Token</button>
+      <span class="note" id="patState"></span>
+    </div>
+  </div>
+  <div class="card">
+    <div class="note">股票池（一行一只：代码 名称，名称可省）</div>
+    <textarea id="poolText" class="ta" rows="12"></textarea>
+  </div>
+  <div class="card">
+    <div class="note">ETF 池（一行一只）</div>
+    <textarea id="etfText" class="ta" rows="6"></textarea>
+  </div>
+  <div class="card">
+    <div class="note">我的持仓（一行一只：代码 股数 成本价；成本填 0 用现价）</div>
+    <textarea id="holdText" class="ta" rows="6"></textarea>
+  </div>
+  <button class="btn big" id="savePool">保存并更新</button>
+  <div class="note" id="poolMsg"></div>
+</div>
+
+<div class="foot">
+  公开数据整理 · 仅供个人记录参考 · 不构成投资建议<br>数据以公司公告为准，据此操作风险自负
+</div>
+</div>
+
+<script src="data.js"></script>
+<script>
+var D = window.__DATA__ || {stocks:[], etfs:[], holdings:[], as_of:""};
+var GH = {owner: "zrr-ww", repo: "stock-pool", branch: "main"};
+
+function f(v, d){
+  d = (d === undefined ? 2 : d);
+  return (v === null || v === undefined || isNaN(v)) ? "—" : Number(v).toFixed(d);
+}
+function c3(v, ok, near){ return v == null ? "" : (ok(v) ? "ok" : (near(v) ? "near" : "no")); }
+function tile(label, val, cls){
+  return '<div class="' + (cls || "") + '"><b>' + val + '</b><span>' + label + '</span></div>';
+}
+
+document.getElementById("sub").textContent =
+  "数据日期 " + (D.as_of || "—") + " · 收盘后更新 · " + D.stocks.length + " 只股票 + " + D.etfs.length + " 只 ETF";
+
+function divBlock(s){
+  var b = s.div_by_year;
+  if(!b) return "";
+  var y = String(s.div_year || "");
+  var cur = b[y] || [];
+  var h = '<div class="divs">';
+  h += '<div class="note"><b>本年度分红 ' + cur.length + ' 次' +
+       (cur.length ? '，合计 ' + f(s.dps_year, 3) + ' 元/股' : '') + '</b></div>';
+  cur.forEach(function(it, i){
+    h += '<div class="note">第 ' + (i + 1) + ' 次 · ' + it.ex + ' · ' + f(it.dps, 3) + ' 元' +
+         (i === cur.length - 1 ? '　← 最近一次' : '') + '</div>';
+  });
+  Object.keys(b).sort().reverse().forEach(function(k){
+    if(k === y) return;
+    var arr = b[k], t = 0;
+    arr.forEach(function(x){ t += x.dps; });
+    h += '<div class="note" style="color:#9a97ad">' + k + ' 年：' + arr.length + ' 次 · ' + f(t, 3) + ' 元</div>';
+  });
+  h += '</div>';
+  return h;
+}
+
+function card(s, cls){
+  var stn = (s.stars == null ? 0 : s.stars);
+  var stars = "★".repeat(stn) + "☆".repeat(3 - stn);
+  var badge = cls === "ok" ? '<span class="badge ok">入池</span>'
+            : cls === "near" ? '<span class="badge near">差 1 项</span>'
+            : '<span class="badge no">未达标</span>';
+  var ncls = cls === "near" ? "note warn" : (cls === "no" ? "note bad" : "note");
+  var notes = (s.notes || []).map(function(n, i){
+    return '<div class="' + (i === 0 ? ncls : "note") + '">· ' + n + '</div>';
+  }).join("");
+  return '<div class="card ' + cls + '">' +
+    '<div class="top"><div><span class="name">' + (s.name || "") + '</span><span class="code">' + s.code + '</span>' + badge + '</div>' +
+    '<div><span class="stars">' + stars + '</span> <span class="px">¥' + f(s.price) + '</span></div></div>' +
+    '<div class="kv">' +
+      tile("PB", f(s.pb), c3(s.pb, function(v){return v<=1;}, function(v){return v<=1.2;})) +
+      tile("PE", f(s.pe), c3(s.pe, function(v){return v<=15;}, function(v){return v<=18;})) +
+      tile("股息(当年)", f(s.div_yield) + "%", c3(s.div_yield, function(v){return v>=5;}, function(v){return v>=4.2;})) +
+      tile("ROE3", f(s.roe3, 1) + "%", c3(s.roe3, function(v){return v>=12;}, function(v){return v>=10;})) +
+      tile("位置", f(s.position, 0) + "%", c3(s.position, function(v){return v<=40;}, function(v){return v<=60;})) +
+      tile("换手", f(s.turnover) + "%", c3(s.turnover, function(v){return v<=1;}, function(v){return v<=1.5;})) +
+      tile("连分年", s.div_years == null ? "—" : s.div_years, c3(s.div_years, function(v){return v>=5;}, function(v){return v>=3;})) +
+      tile("质量分", f(s.score, 0), c3(s.score, function(v){return v>=60;}, function(v){return v>=50;})) +
+    '</div>' + notes + divBlock(s) + '</div>';
+}
+
+function etfCard(e){
+  return '<div class="card ok">' +
+    '<div class="top"><div><span class="name">' + (e.name || "") + '</span><span class="code">' + e.code + '</span></div>' +
+    '<div><span class="px">¥' + f(e.price) + '</span></div></div>' +
+    '<div class="kv">' +
+      tile("股息(当年)", f(e.div_yield) + "%", c3(e.div_yield, function(v){return v>=5;}, function(v){return v>=4.2;})) +
+      tile("位置", f(e.position, 0) + "%", c3(e.position, function(v){return v<=40;}, function(v){return v<=60;})) +
+      tile("规模(亿)", f((e.mktcap || 0) / 1e8, 0), "") +
+      tile("涨跌", f(e.pct) + "%", "") +
+    '</div>' + divBlock(e) + '</div>';
+}
+
+function sec(title, sub, arr, fn){
+  if(!arr.length) return "";
+  return '<div class="sec"><h2>' + title + ' <small>' + sub + '</small></h2>' +
+    arr.map(fn).join("") + '</div>';
+}
+
+var stocks = D.stocks || [];
+var pools  = stocks.filter(function(s){ return s.pool; });
+var near   = stocks.filter(function(s){ return !s.pool && s.near; });
+var rest   = stocks.filter(function(s){ return !s.pool && !s.near; });
+
+document.getElementById("col-stocks").innerHTML =
+  sec("◆ 达标 · 可买清单", "股息≥4.5 · 连分≥5年 · ROE≥10", pools, function(s){ return card(s, "ok"); }) +
+  sec("◐ 差一点 · 等达标", "只差一项", near, function(s){ return card(s, "near"); }) +
+  sec("◇ 观察中", "未过门槛", rest, function(s){ return card(s, "no"); });
+
+document.getElementById("col-etfs").innerHTML =
+  sec("◆ ETF 观察", "只展示 · 不打分", D.etfs || [], etfCard);
+
+function hcard(h){
+  if(h.mv == null){
+    return '<div class="hcard"><div class="hhead"><div><span class="hname">' + h.code + '</span></div></div>' +
+           '<div class="hmeta">没取到行情（代码不在股票池/ETF 池里？）</div></div>';
+  }
+  return '<div class="hcard">' +
+    '<div class="hhead"><div><span class="hname">' + (h.name || "") + '</span><span class="hcode">' + h.code + '</span></div>' +
+    '<div class="hval">¥' + f(h.mv, 0) + '</div></div>' +
+    '<div class="hmeta">持仓 ' + h.shares + ' 股 · 成本 ¥' + f(h.cost, 3) + ' · 股价息率 ' + f(h.div_yield) + '%</div>' +
+    '<div class="hmeta">建仓 ' + (h.start || "—") + ' · 已持有 ' + (h.days == null ? "—" : h.days + " 天") + '</div>' +
+    '<div class="hdark">' +
+      '<div class="hrow"><span class="hlab">年度分红测算</span><span class="hsub">基于去年分红</span></div>' +
+      '<div class="hbig">¥' + f(h.annual_div, 2) + '</div>' +
+      '<div class="hgrid">' +
+        '<div><span>建仓以来已收</span><b class="gold">¥' + f(h.got, 2) + '</b></div>' +
+        '<div><span>综合息率</span><b class="green">' + f(h.yield_on_cost) + '%</b></div>' +
+        '<div><span>下笔到账</span><b class="green">' + (h.next_date || "—") + '</b></div>' +
+      '</div>' +
+    '</div>' +
+    '<div class="hmeta" style="margin-top:8px">浮盈 ' + (h.pnl >= 0 ? '+' : '') + '¥' + f(h.pnl, 0) +
+      '（' + (h.pnl_pct >= 0 ? '+' : '') + f(h.pnl_pct) + '%）</div>' +
+  '</div>';
+}
+
+(function(){
+  var hs = D.holdings || [];
+  var el = document.getElementById("tab-hold");
+  var buy =
+    '<div class="hcard">' +
+      '<div class="hrow"><span class="hlab">记一笔买入</span><span class="hsub">自动合并进持仓（加权成本）</span></div>' +
+      '<div class="row" style="flex-wrap:wrap">' +
+        '<input id="buyCode" class="inp" placeholder="代码 601229" style="flex:1.3;min-width:90px;margin-top:0">' +
+        '<input id="buyQty" class="inp" placeholder="股数 500" style="flex:1;min-width:70px;margin-top:0">' +
+        '<input id="buyPrice" class="inp" placeholder="价格 8.80" style="flex:1;min-width:70px;margin-top:0">' +
+        '<button class="btn" onclick="addBuy()">买入</button>' +
+      '</div>' +
+      '<div class="note" id="buyMsg"></div>' +
+    '</div>';
+  if(!hs.length){
+    el.innerHTML = buy + '<div class="tip">还没有持仓。点上面买入，或到「名单」页《我的持仓》里填。</div>';
+    return;
+  }
+  var mv = 0, cmv = 0, rec = 0, ann = 0;
+  hs.forEach(function(h){ mv += h.mv || 0; cmv += h.cost_mv || 0; rec += h.received || 0; ann += h.annual_div || 0; });
+  el.innerHTML = buy +
+    '<div class="hcard sum">' +
+      '<div class="hrow"><span class="hlab">年度分红测算</span><span class="hsub">基于 ' + hs.length + ' 只持仓</span></div>' +
+      '<div class="hbig">¥' + f(ann, 2) + '</div>' +
+      '<div class="hmeta">市值 ¥' + f(mv, 0) + ' · 成本 ¥' + f(cmv, 0) + ' · 浮盈 ' + (mv - cmv >= 0 ? '+' : '') + '¥' + f(mv - cmv, 0) + '（' + f(cmv ? (mv - cmv) / cmv * 100 : 0) + '%）</div>' +
+      '<div class="hmeta">今年已收 ¥' + f(rec, 2) + ' · 综合息率 ' + f(cmv ? ann / cmv * 100 : 0) + '%</div>' +
+    '</div>' + hs.map(hcard).join("");
+})();
+
+function ghHeaders(){
+  return {"Authorization": "Bearer " + (localStorage.getItem("ghpat") || ""),
+          "Accept": "application/vnd.github+json", "Content-Type": "application/json"};
+}
+function ghGet(path){
+  return fetch("https://api.github.com/repos/" + GH.owner + "/" + GH.repo + "/contents/" + path +
+               "?ref=" + GH.branch, {headers: ghHeaders()}).then(function(r){
+    if(!r.ok) throw new Error("读取 " + path + " 失败：" + r.status);
+    return r.json();
+  }).then(function(j){
+    var bin = atob(j.content.replace(/\n/g, ""));
+    var arr = Uint8Array.from(bin, function(c){ return c.charCodeAt(0); });
+    return {text: new TextDecoder().decode(arr)};
+  });
+}
+function ghGetSafe(path){
+  return ghGet(path).catch(function(){ return {text: ""}; });
+}
+function loadPool(){
+  var msg = document.getElementById("poolMsg");
+  if(!localStorage.getItem("ghpat")){ msg.textContent = "先填上面的 Token"; return; }
+  msg.textContent = "读取名单…";
+  Promise.all([ghGetSafe("pool.txt"), ghGetSafe("etf.txt"), ghGetSafe("holdings.txt")]).then(function(a){
+    document.getElementById("poolText").value = a[0].text;
+    document.getElementById("etfText").value = a[1].text;
+    document.getElementById("holdText").value = a[2].text;
+    msg.textContent = "已读取当前名单";
+  }).catch(function(e){ msg.textContent = e.message; });
+}
+document.getElementById("savePat").onclick = function(){
+  var t = document.getElementById("pat").value.trim();
+  if(!t) return;
+  localStorage.setItem("ghpat", t);
+  document.getElementById("patState").textContent = "已记住";
+  loadPool();
+};
+
+document.getElementById("savePool").onclick = async function(){
+  var msg = document.getElementById("poolMsg");
+  msg.textContent = "保存中…";
+  try {
+    var h = ghHeaders();
+    var base = "https://api.github.com/repos/" + GH.owner + "/" + GH.repo;
+    var p = document.getElementById("poolText").value.trim() + "\n";
+    var e = document.getElementById("etfText").value.trim() + "\n";
+    var hd = document.getElementById("holdText").value.trim() + "\n";
+    var ref = await (await fetch(base + "/git/ref/heads/" + GH.branch, {headers: h})).json();
+    var head = ref.object.sha;
+    var cm = await (await fetch(base + "/git/commits/" + head, {headers: h})).json();
+    var tree = await (await fetch(base + "/git/trees", {
+      method: "POST", headers: h,
+      body: JSON.stringify({
+        base_tree: cm.tree.sha,
+        tree: [
+          {path: "pool.txt", mode: "100644", type: "blob", content: p},
+          {path: "etf.txt", mode: "100644", type: "blob", content: e},
+          {path: "holdings.txt", mode: "100644", type: "blob", content: hd}
+        ]
+      })
+    })).json();
+    if(!tree.sha) throw new Error("建 tree 失败：" + (tree.message || ""));
+    var commit = await (await fetch(base + "/git/commits", {
+      method: "POST", headers: h,
+      body: JSON.stringify({message: "update pool / etf / holdings", tree: tree.sha, parents: [head]})
+    })).json();
+    if(!commit.sha) throw new Error("建 commit 失败：" + (commit.message || ""));
+    var r = await fetch(base + "/git/refs/heads/" + GH.branch, {
+      method: "PATCH", headers: h,
+      body: JSON.stringify({sha: commit.sha, force: false})
+    });
+    if(!r.ok) throw new Error("更新分支失败：" + r.status);
+    msg.textContent = "已保存（单次提交），GitHub 正在重跑，1~2 分钟后刷新本页";
+  } catch(err) {
+    msg.textContent = "失败：" + err.message;
+  }
+};
+
+document.querySelectorAll(".tabs button").forEach(function(b){
+  b.onclick = function(){
+    document.querySelectorAll(".tabs button").forEach(function(x){ x.classList.remove("on"); });
+    b.classList.add("on");
+    ["list", "hold", "rule", "pool"].forEach(function(t){
+      document.getElementById("tab-" + t).hidden = (t !== b.dataset.t);
+    });
+    if(b.dataset.t === "pool") loadPool();
+  };
+});
+window.addBuy = async function(){
+  var msg = document.getElementById("buyMsg");
+  var code = (document.getElementById("buyCode").value || "").trim();
+  var qty = (document.getElementById("buyQty").value || "").trim();
+  var px = (document.getElementById("buyPrice").value || "").trim();
+  if(!/^\d{6}$/.test(code)){ msg.textContent = "代码要 6 位数字"; return; }
+  if(!qty){ msg.textContent = "填股数"; return; }
+  if(!(localStorage.getItem("ghpat") || "")){ msg.textContent = "先到「名单」页填 Token"; return; }
+  msg.textContent = "提交中…";
+  try {
+    var h = ghHeaders();
+    var api = "https://api.github.com/repos/" + GH.owner + "/" + GH.repo + "/contents/holdings.txt";
+    var r = await fetch(api + "?ref=" + GH.branch, {headers: h});
+    var text = "", sha = null;
+    if(r.ok){
+      var j = await r.json(); sha = j.sha;
+      var bin = atob(j.content.replace(/\n/g, ""));
+      var arr = Uint8Array.from(bin, function(c){ return c.charCodeAt(0); });
+      text = new TextDecoder().decode(arr);
+    }
+    var d = new Date();
+    var day = d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0") + "-" + String(d.getDate()).padStart(2,"0");
+    var line = code + " " + qty + " " + (px || "0") + " " + day;
+    var newText = (text.trim() ? text.trim() + "\n" : "") + line + "\n";
+    var body = {message: "买入 " + code + " " + qty + " 股 @" + (px || "现价"), content: b64(newText), branch: GH.branch};
+    if(sha) body.sha = sha;
+    var put = await fetch(api, {method: "PUT", headers: h, body: JSON.stringify(body)});
+    if(!put.ok) throw new Error("写入失败 " + put.status);
+    msg.textContent = "已记下 ✓ 1~2 分钟后刷新本页";
+    document.getElementById("buyCode").value = "";
+    document.getElementById("buyQty").value = "";
+    document.getElementById("buyPrice").value = "";
+  } catch(e) { msg.textContent = "失败：" + e.message; }
+};
+</script>
+</body>
+</html>

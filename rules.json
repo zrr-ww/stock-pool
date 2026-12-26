@@ -1,19 +1,83 @@
 {
   "_readme": "v4：门槛 股息≥4.5 / 连分≥5 / ROE≥10；参考价 DDM = D ÷ (R − g)，R=8%；硬伤自动判",
   "version": 4,
-  "gate": { "div_yield_min": 4.5, "div_years_min": 5, "roe_min": 10.0 },
-  "hard": { "np_growth_min": -10, "rev_growth_min": -10, "debt_max": 75 },
-  "soft": { "payout_min": 30, "payout_max": 70, "ocf_cover_min": 1.0 },
-  "position": { "window_days": 250, "low": 40, "high": 90 },
-  "ref_price": { "R": 0.08, "g_default": 0.03, "g_cycle": 0.0, "hide_if_price_above_ref_pct": 50 },
+  "gate": {
+    "div_yield_min": 4.5,
+    "div_years_min": 5,
+    "roe_min": 10.0
+  },
+  "hard": {
+    "np_growth_min": -10,
+    "rev_growth_min": -10,
+    "debt_max": 75
+  },
+  "soft": {
+    "payout_min": 30,
+    "payout_max": 70,
+    "ocf_cover_min": 1.0
+  },
+  "position": {
+    "window_days": 250,
+    "low": 40,
+    "high": 90
+  },
+  "ref_price": {
+    "R": 0.08,
+    "g_default": 0.03,
+    "g_cycle": 0.0,
+    "hide_if_price_above_ref_pct": 50
+  },
   "score": {
     "weights": {
-      "div_yield": 16, "div_growth": 16, "payout": 6, "roe": 11,
-      "fcf": 6, "ocf_to_np": 6, "pb": 9, "pe": 7, "turnover": 4,
-      "central_soe": 9, "industry": 10, "watch_zone": 5,
-      "regional_bank": -8, "div_cut": -6, "leverage": -4, "profit_drop": -4, "no_growth": -6
+      "div_yield": 16,
+      "div_growth": 16,
+      "payout": 6,
+      "roe": 11,
+      "fcf": 6,
+      "ocf_to_np": 6,
+      "pb": 9,
+      "pe": 7,
+      "turnover": 4,
+      "central_soe": 9,
+      "industry": 10,
+      "watch_zone": 5,
+      "regional_bank": -8,
+      "div_cut": -6,
+      "leverage": -4,
+      "profit_drop": -4,
+      "no_growth": -6
     }
   },
-  "stars": { "3": ["入池", "position<=40", "price<=ref_price"], "2": ["price<=ref_price"], "1": [] },
-  "etf": { "display_only": true }
+  "stars": {
+    "3": [
+      "入池",
+      "position<=40",
+      "price<=ref_price"
+    ],
+    "2": [
+      "price<=ref_price"
+    ],
+    "1": []
+  },
+  "etf": {
+    "display_only": true,
+    "target_yield": 0.05,
+    "targets": {
+      "515080": {
+        "target_yield": 0.05,
+        "fee": 0.2
+      },
+      "513530": {
+        "target_yield": 0.08,
+        "fee": 0.6
+      }
+    }
+  },
+  "total_assets": 31582,
+  "target_weights": {
+    "515080": 40,
+    "601229": 15,
+    "000895": 15,
+    "513530": 10
+  }
 }
