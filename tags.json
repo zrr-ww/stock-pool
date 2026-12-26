@@ -1,16 +1,66 @@
 {
-  "600036": ["central_soe"],
-  "600026": ["central_soe"],
-  "601398": ["central_soe"],
-  "601288": ["central_soe"],
-  "600900": ["central_soe"],
-  "601088": ["central_soe"],
-  "600028": ["central_soe"],
-  "601857": ["central_soe"],
-  "601006": ["central_soe"],
-  "601668": ["central_soe"],
-  "600019": ["central_soe"],
-  "601166": ["local_soe"],
-  "000651": ["local_soe"],
-  "600377": ["local_soe"]
+  "600036": [
+    "central_soe",
+    "ind:银行"
+  ],
+  "600026": [
+    "central_soe"
+  ],
+  "601398": [
+    "central_soe"
+  ],
+  "601288": [
+    "central_soe"
+  ],
+  "600900": [
+    "central_soe",
+    "ind:电力"
+  ],
+  "601088": [
+    "central_soe",
+    "cycle"
+  ],
+  "600028": [
+    "central_soe"
+  ],
+  "601857": [
+    "central_soe",
+    "cycle"
+  ],
+  "601006": [
+    "central_soe"
+  ],
+  "601668": [
+    "central_soe"
+  ],
+  "600019": [
+    "central_soe"
+  ],
+  "601166": [
+    "local_soe"
+  ],
+  "000651": [
+    "local_soe"
+  ],
+  "600377": [
+    "local_soe"
+  ],
+  "600938": [
+    "cycle"
+  ],
+  "601919": [
+    "cycle"
+  ],
+  "601229": [
+    "ind:银行"
+  ],
+  "601318": [
+    "ind:保险"
+  ],
+  "000333": [
+    "ind:家电"
+  ],
+  "000895": [
+    "ind:食品"
+  ]
 }

@@ -1,8 +1,5 @@
 # -*- coding: utf-8 -*-
-"""
-calc.py —— 规则层 v3：raw.json + rules.json + holdings.txt → data.json / web/data.js
-门槛：股息≥4.5% · 连续分红≥5年 · ROE≥10%（3年均）；tags 里的 "veto:xxx" = 一票否决
-"""
+"""calc.py —— 规则层 v4：raw.json + rules.json + holdings.txt → data.json / web/data.js"""
 import json
 from datetime import date, datetime
 from pathlib import Path
@@ -29,11 +26,11 @@ def gate_checks(s, tag):
     g = RULES["gate"]
     checks = [
         (s.get("div_yield") is not None and s["div_yield"] >= g["div_yield_min"],
-         f'股息 {s.get("div_yield")}%（需 ≥ {g["div_yield_min"]}%）'),
+         "股息 %s%%（需 ≥ %s%%）" % (s.get("div_yield"), g["div_yield_min"])),
         (s.get("div_years") is not None and s["div_years"] >= g["div_years_min"],
-         f'连续分红 {s.get("div_years")} 年（需 ≥ {g["div_years_min"]} 年）'),
+         "连续分红 %s 年（需 ≥ %s 年）" % (s.get("div_years"), g["div_years_min"])),
         (s.get("roe3") is not None and s["roe3"] >= g["roe_min"],
-         f'ROE {s.get("roe3")}%（需 ≥ {g["roe_min"]}%）'),
+         "ROE %s%%（需 ≥ %s%%）" % (s.get("roe3"), g["roe_min"])),
     ]
     veto = [str(t).split(":", 1)[-1] for t in (tag or []) if str(t).startswith("veto")]
     return checks, veto
@@ -49,7 +46,6 @@ def score_of(s):
     }
     pos = s.get("position")
     parts["watch_zone"] = None if pos is None else (5 if pos <= RULES["position"]["low"] else 0)
-
     got = sum(v for v in parts.values() if v is not None)
     mx = sum(RULES["score"]["weights"][k] for k, v in parts.items() if v is not None)
     score = round(100 * got / mx, 1) if mx else 0
@@ -58,32 +54,30 @@ def score_of(s):
 
 
 def ref_price_of(s, tag):
-    low, high = s.get("year_low"), s.get("year_high")
-    if low is None or high is None or high <= low:
-        return None, None
-    p = RULES["ref_price"]["low_pct"]
-    if "regional_bank" in tag:
-        pct = p["regional_bank"]
-    elif "high_leverage" in tag:
-        pct = p["high_leverage"]
-    elif "central_soe" in tag:
-        pct = p["central_soe"]
+    """参考价 = D ÷ (R − g)；R=8%；g：周期/分红下降→0，否则 3%
+       D：今年已实施；若今年分红次数 < 去年（没分完/停分）→ 用去年全年"""
+    cfg = RULES["ref_price"]
+    r = cfg["R"]
+    g = cfg["g_default"]
+    by = s.get("div_by_year") or {}
+    y = s.get("div_year") or 0
+    cur = by.get(str(y)) or []
+    prev = by.get(str(y - 1)) or []
+    d_cur = round(sum(x["dps"] for x in cur), 4)
+    d_prev = round(sum(x["dps"] for x in prev), 4)
+
+    if any(str(t).startswith("cycle") for t in (tag or [])):
+        g = cfg["g_cycle"]
+    elif d_cur and d_prev and d_cur < d_prev:
+        g = cfg["g_cycle"]
+
+    if cur and prev and len(cur) < len(prev):
+        d = d_prev
     else:
-        pct = p["normal"]
-    a = low + (high - low) * pct / 100.0
-    dps = s.get("dps_year")
-    if not dps:
-        by = s.get("div_by_year") or {}
-        items = by.get(str((s.get("div_year") or 0) - 1)) or []
-        dps = round(sum(x["dps"] for x in items), 4)
-    b = None
-    if dps:
-        b = dps / (RULES["ref_price"]["target_div_yield"] / 100.0)
-    cands = [x for x in (a, b) if x is not None]
-    if not cands:
+        d = d_cur or d_prev
+    if not d:
         return None, None
-    ref = min(cands)
-    return round(ref, 2), ("低位标准" if ref == a else "股息估值")
+    return round(d / (r - g), 2), ("DDM D%.3f÷(%.0f%%−%.0f%%)" % (d, r * 100, g * 100))
 
 
 def read_holdings():
@@ -135,7 +129,6 @@ def build_holdings(stocks, etfs):
     idx = {}
     for x in stocks + etfs:
         idx[x["code"]] = x
-    # 同一代码可写多行（分批买入）→ 股数相加、成本加权、建仓日取最早
     agg = {}
     for h in read_holdings():
         a = agg.setdefault(h["code"], {"code": h["code"], "shares": 0.0, "cost_mv": 0.0, "start": None})
@@ -187,11 +180,8 @@ def build_holdings(stocks, etfs):
             "pnl": round((price - cost) * h["shares"], 2),
             "pnl_pct": round((price - cost) / cost * 100, 2) if cost else None,
             "received": round(dps_year * h["shares"], 2),
-            "got": got_sum,
-            "days": days_out,
-            "start": start_s,
-            "dps_ref": dps_ref,
-            "annual_div": annual,
+            "got": got_sum, "days": days_out, "start": start_s,
+            "dps_ref": dps_ref, "annual_div": annual,
             "yield_on_cost": round(annual / (cost * h["shares"]) * 100, 2) if cost and h["shares"] else None,
             "next_date": (("约" + str(nd.month) + "月") if nd else None),
             "next_iso": nd.isoformat() if nd else None,
@@ -203,6 +193,8 @@ def build_holdings(stocks, etfs):
 def main():
     out = {"as_of": RAW["fetched_at"][:10], "generated_at": RAW["fetched_at"],
            "stocks": [], "etfs": []}
+    hard_cfg = RULES.get("hard", {})
+    soft_cfg = RULES.get("soft", {})
 
     for code, d in RAW["stocks"].items():
         s = dict(d)
@@ -212,33 +204,77 @@ def main():
         tag = TAGS.get(code, [])
         checks, veto = gate_checks(s, tag)
         ok = all(c[0] for c in checks) and not veto
+        s["near"] = False
 
         score, missing = score_of(s)
         s["score"] = score
+
+        # ---------- 硬伤 / 软伤（自动） ----------
+        hard, soft = [], []
+        eps = s.get("eps")
+        if eps and eps > 0 and s.get("dps_year"):
+            s["payout"] = round(s["dps_year"] / eps * 100, 1)
+        if s.get("np_growth") is not None and s["np_growth"] < hard_cfg.get("np_growth_min", -10):
+            hard.append("净利 %s%%（单年 −10%%+）" % s["np_growth"])
+        if s.get("rev_growth") is not None and s["rev_growth"] < hard_cfg.get("rev_growth_min", -10):
+            hard.append("营收 %s%%（单年 −10%%+）" % s["rev_growth"])
+        is_bank = any(str(t) == "ind:银行" for t in (tag or []))
+        if s.get("debt_ratio") is not None and (not is_bank) and s["debt_ratio"] > hard_cfg.get("debt_max", 75):
+            hard.append("负债率 %s%% > 75%%" % s["debt_ratio"])
+        if s.get("payout") is not None and (s["payout"] > soft_cfg.get("payout_max", 70)
+                                            or s["payout"] < soft_cfg.get("payout_min", 30)):
+            soft.append("分红率 %s%%" % s["payout"])
+        if s.get("ocf_ps") and s.get("dps_year"):
+            s["ocf_cover"] = round(s["ocf_ps"] / s["dps_year"], 2)
+            if s["ocf_cover"] < soft_cfg.get("ocf_cover_min", 1.0):
+                soft.append("经营现金流只够分红 %s 倍" % s["ocf_cover"])
+
+        if hard:
+            ok = False
         s["pool"] = "ok" if ok else None
-        s["veto"] = veto
+        s["veto"] = list(veto) + hard
 
         notes = []
+        if hard:
+            notes.append("硬伤：" + "；".join(hard))
         if ok:
-            notes.append(f'三条全中 + 质量分 {score} → 达标（可买）')
+            notes.append("三条全中 + 质量分 %s → 达标（可买）" % score)
         else:
             fails = [m for okk, m in checks if not okk]
             if veto:
                 notes.append("一票否决：" + "、".join(veto))
             if fails:
                 notes.append("未过门槛：" + "；".join(fails))
-            s["near"] = (len(fails) == 1 and not veto)
+            s["near"] = (len(fails) == 1 and not veto and not hard)
 
         ref, src = ref_price_of(s, tag)
         price = s.get("price")
         s["ref_price"], s["ref_src"] = ref, src
         if ref and price:
             if price <= ref:
-                notes.append(f"现价已到参考价 ¥{ref}（{src}）")
+                notes.append("现价已到参考价 ¥%s（%s）" % (ref, src))
             elif price <= ref * (1 + RULES["ref_price"]["hide_if_price_above_ref_pct"] / 100):
-                notes.append(f"现价还没到参考价 ¥{ref}（{src}），到达后可列入观察名单")
+                notes.append("现价还没到参考价 ¥%s（%s），到达后可列入观察名单" % (ref, src))
             else:
-                notes.append(f"离参考价 ¥{ref} 还远，先放着")
+                notes.append("离参考价 ¥%s 还远，先放着" % ref)
+
+        extra = []
+        if s.get("gross_margin") is not None:
+            extra.append("毛利率 %s%%" % s["gross_margin"])
+        if s.get("net_margin") is not None:
+            extra.append("净利率 %s%%" % s["net_margin"])
+        if s.get("debt_ratio") is not None:
+            extra.append("负债率 %s%%" % s["debt_ratio"])
+        if s.get("payout") is not None:
+            extra.append("分红率 %s%%" % s["payout"])
+        if s.get("ocf_cover") is not None:
+            extra.append("现金流覆盖 %s 倍" % s["ocf_cover"])
+        if s.get("np_growth") is not None:
+            extra.append("净利增速 %s%%" % s["np_growth"])
+        if extra:
+            notes.append(" · ".join(extra))
+        if soft:
+            notes.append("软伤：" + "；".join(soft))
 
         lowpos = (s.get("position") or 100) <= RULES["position"]["low"]
         atref = bool(ref and price and price <= ref)
@@ -267,18 +303,15 @@ def main():
     (ROOT / "web" / "data.js").write_text(
         "window.__DATA__ = " + json.dumps(out, ensure_ascii=False) + ";", encoding="utf-8")
 
-    print(f"数据日期 {out['as_of']}　股票 {len(out['stocks'])} 只　ETF {len(out['etfs'])} 只　持仓 {len(out['holdings'])} 条")
-    for h in out["holdings"]:
-        print("  持仓", h.get("name"), h.get("shares"), "股 · 成本", h.get("cost"), "· 建仓", h.get("start"),
-              "· 已收", h.get("got"), "· 年度", h.get("annual_div"), "· 下笔", h.get("next_date"))
-    print("\n代码   名称        现价    PB    PE   换手%  股息%  ROE3   位置%  分数  池    星")
+    print("\n数据日期 %s  股票 %d 只  ETF %d 只  持仓 %d 条" % (
+        out["as_of"], len(out["stocks"]), len(out["etfs"]), len(out["holdings"])))
+    print("\n代码   名称        现价    参考价  池   星")
     for s in out["stocks"]:
-        print(f'{s["code"]} {str(s.get("name","")):<8} {s.get("price") or "—":>7} '
-              f'{s.get("pb") or "—":>6} {s.get("pe") or "—":>6} {s.get("turnover") or "—":>5} '
-              f'{s.get("div_yield") or "—":>6} {s.get("roe3") or "—":>6} {s.get("position") or "—":>6} '
-              f'{s["score"]:>5}  {s["pool"] or "-":<6} {"★" * s["stars"]}')
-        print("        " + " | ".join(s["notes"]))
-    print("\n评分未参与项（等补字段）：" + ", ".join(missing))
+        print("  %s %-8s %7s  %7s  %-3s %s" % (
+            s["code"], s.get("name", ""), s.get("price"), s.get("ref_price") or "—",
+            "OK" if s["pool"] else "-", "★" * s["stars"]))
+        for n in s["notes"]:
+            print("        · " + n)
 
 
 if __name__ == "__main__":

@@ -1,13 +1,11 @@
 {
-  "_readme": "v3 门槛：股息≥4.5 · 连续分红≥5年 · ROE≥10%。改这里不用改代码。",
-  "version": 3,
+  "_readme": "v4：门槛 股息≥4.5 / 连分≥5 / ROE≥10；参考价 DDM = D ÷ (R − g)，R=8%；硬伤自动判",
+  "version": 4,
   "gate": { "div_yield_min": 4.5, "div_years_min": 5, "roe_min": 10.0 },
+  "hard": { "np_growth_min": -10, "rev_growth_min": -10, "debt_max": 75 },
+  "soft": { "payout_min": 30, "payout_max": 70, "ocf_cover_min": 1.0 },
   "position": { "window_days": 250, "low": 40, "high": 90 },
-  "ref_price": {
-    "low_pct": { "central_soe": 30, "low_pb": 30, "normal": 25, "high_leverage": 15, "regional_bank": 15 },
-    "target_div_yield": 5.0,
-    "hide_if_price_above_ref_pct": 50
-  },
+  "ref_price": { "R": 0.08, "g_default": 0.03, "g_cycle": 0.0, "hide_if_price_above_ref_pct": 50 },
   "score": {
     "weights": {
       "div_yield": 16, "div_growth": 16, "payout": 6, "roe": 11,

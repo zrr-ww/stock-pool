@@ -73,17 +73,20 @@
    ],
    "year_low": 45.92,
    "year_high": 72.15,
+   "near": false,
    "score": 68.6,
    "pool": "ok",
    "veto": [],
-   "ref_price": 52.48,
-   "ref_src": "低位标准",
+   "ref_price": 54.6,
+   "ref_src": "DDM D2.730÷(8%−3%)",
    "stars": 2,
    "notes": [
     "三条全中 + 质量分 68.6 → 达标（可买）",
-    "现价还没到参考价 ¥52.48（低位标准），到达后可列入观察名单"
+    "现价还没到参考价 ¥54.6（DDM D2.730÷(8%−3%)），到达后可列入观察名单"
    ],
-   "tags": []
+   "tags": [
+    "ind:保险"
+   ]
   },
   {
    "code": "601919",
@@ -156,17 +159,20 @@
    ],
    "year_low": 12.65,
    "year_high": 18.46,
+   "near": false,
    "score": 62.6,
    "pool": "ok",
    "veto": [],
-   "ref_price": 14.1,
-   "ref_src": "低位标准",
+   "ref_price": 10.88,
+   "ref_src": "DDM D0.870÷(8%−0%)",
    "stars": 1,
    "notes": [
     "三条全中 + 质量分 62.6 → 达标（可买）",
-    "现价还没到参考价 ¥14.1（低位标准），到达后可列入观察名单"
+    "离参考价 ¥10.88 还远，先放着"
    ],
-   "tags": []
+   "tags": [
+    "cycle"
+   ]
   },
   {
    "code": "600036",
@@ -227,18 +233,20 @@
    ],
    "year_low": 34.277,
    "year_high": 44.25,
+   "near": false,
    "score": 57.5,
    "pool": "ok",
    "veto": [],
-   "ref_price": 37.27,
-   "ref_src": "低位标准",
+   "ref_price": 40.32,
+   "ref_src": "DDM D2.016÷(8%−3%)",
    "stars": 1,
    "notes": [
     "三条全中 + 质量分 57.5 → 达标（可买）",
-    "现价还没到参考价 ¥37.27（低位标准），到达后可列入观察名单"
+    "现价还没到参考价 ¥40.32（DDM D2.016÷(8%−3%)），到达后可列入观察名单"
    ],
    "tags": [
-    "central_soe"
+    "central_soe",
+    "ind:银行"
    ]
   },
   {
@@ -308,18 +316,20 @@
    ],
    "year_low": 8.11,
    "year_high": 9.68,
+   "near": true,
    "score": 79.6,
    "pool": null,
    "veto": [],
-   "near": true,
-   "ref_price": 8.5,
-   "ref_src": "低位标准",
+   "ref_price": 10.4,
+   "ref_src": "DDM D0.520÷(8%−3%)",
    "stars": 0,
    "notes": [
     "未过门槛：ROE 9.39%（需 ≥ 10.0%）",
-    "现价还没到参考价 ¥8.5（低位标准），到达后可列入观察名单"
+    "现价已到参考价 ¥10.4（DDM D0.520÷(8%−3%)）"
    ],
-   "tags": []
+   "tags": [
+    "ind:银行"
+   ]
   },
   {
    "code": "600938",
@@ -392,18 +402,20 @@
    ],
    "year_low": 25.108,
    "year_high": 43.248,
+   "near": true,
    "score": 61.0,
    "pool": null,
    "veto": [],
-   "near": true,
-   "ref_price": 25.84,
-   "ref_src": "股息估值",
+   "ref_price": 16.15,
+   "ref_src": "DDM D1.292÷(8%−0%)",
    "stars": 0,
    "notes": [
     "未过门槛：股息 4.19%（需 ≥ 4.5%）",
-    "现价还没到参考价 ¥25.84（股息估值），到达后可列入观察名单"
+    "离参考价 ¥16.15 还远，先放着"
    ],
-   "tags": []
+   "tags": [
+    "cycle"
+   ]
   },
   {
    "code": "000333",
@@ -468,18 +480,20 @@
    ],
    "year_low": 67.563,
    "year_high": 96.6,
+   "near": true,
    "score": 50.8,
    "pool": null,
    "veto": [],
-   "near": true,
-   "ref_price": 74.82,
-   "ref_src": "低位标准",
+   "ref_price": 86.0,
+   "ref_src": "DDM D4.300÷(8%−3%)",
    "stars": 0,
    "notes": [
     "未过门槛：股息 4.49%（需 ≥ 4.5%）",
-    "现价还没到参考价 ¥74.82（低位标准），到达后可列入观察名单"
+    "现价还没到参考价 ¥86.0（DDM D4.300÷(8%−3%)），到达后可列入观察名单"
    ],
-   "tags": []
+   "tags": [
+    "ind:家电"
+   ]
   },
   {
    "code": "601857",
@@ -552,19 +566,20 @@
    ],
    "year_low": 8.33,
    "year_high": 14.07,
+   "near": true,
    "score": 38.9,
    "pool": null,
    "veto": [],
-   "near": true,
-   "ref_price": 10.05,
-   "ref_src": "低位标准",
+   "ref_price": 6.38,
+   "ref_src": "DDM D0.510÷(8%−0%)",
    "stars": 0,
    "notes": [
     "未过门槛：股息 4.03%（需 ≥ 4.5%）",
-    "现价还没到参考价 ¥10.05（低位标准），到达后可列入观察名单"
+    "离参考价 ¥6.38 还远，先放着"
    ],
    "tags": [
-    "central_soe"
+    "central_soe",
+    "cycle"
    ]
   },
   {
@@ -634,18 +649,20 @@
    ],
    "year_low": 22.13,
    "year_high": 28.81,
+   "near": true,
    "score": 32.5,
    "pool": null,
    "veto": [],
-   "near": true,
-   "ref_price": 16.0,
-   "ref_src": "股息估值",
+   "ref_price": 17.5,
+   "ref_src": "DDM D1.400÷(8%−0%)",
    "stars": 0,
    "notes": [
     "未过门槛：股息 2.96%（需 ≥ 4.5%）",
-    "离参考价 ¥16.0 还远，先放着"
+    "离参考价 ¥17.5 还远，先放着"
    ],
-   "tags": []
+   "tags": [
+    "ind:食品"
+   ]
   },
   {
    "code": "601088",
@@ -710,19 +727,20 @@
    ],
    "year_low": 36.72,
    "year_high": 53.0,
+   "near": true,
    "score": 31.9,
    "pool": null,
    "veto": [],
-   "near": true,
-   "ref_price": 40.2,
-   "ref_src": "股息估值",
+   "ref_price": 25.12,
+   "ref_src": "DDM D2.010÷(8%−0%)",
    "stars": 0,
    "notes": [
     "未过门槛：股息 3.89%（需 ≥ 4.5%）",
-    "现价还没到参考价 ¥40.2（股息估值），到达后可列入观察名单"
+    "离参考价 ¥25.12 还远，先放着"
    ],
    "tags": [
-    "central_soe"
+    "central_soe",
+    "cycle"
    ]
   },
   {
@@ -788,19 +806,20 @@
    ],
    "year_low": 24.38,
    "year_high": 32.25,
+   "near": true,
    "score": 25.9,
    "pool": null,
    "veto": [],
-   "near": true,
    "ref_price": 20.0,
-   "ref_src": "股息估值",
+   "ref_src": "DDM D1.000÷(8%−3%)",
    "stars": 0,
    "notes": [
     "未过门槛：股息 3.24%（需 ≥ 4.5%）",
     "离参考价 ¥20.0 还远，先放着"
    ],
    "tags": [
-    "central_soe"
+    "central_soe",
+    "ind:电力"
    ]
   }
  ],

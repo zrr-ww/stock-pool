@@ -200,8 +200,28 @@ def roe_info(code):
         s = df.sort_values("rpt")["roe"].dropna().tail(3)
     if s.empty:
         return {}
-    return {"roe3": round(float(s.mean()), 2),
-            "roe_list": [round(float(x), 2) for x in s]}
+    out = {"roe3": round(float(s.mean()), 2),
+           "roe_list": [round(float(x), 2) for x in s]}
+    try:
+        if len(ann):
+            last = ann.iloc[-1]
+
+            def _g(name):
+                try:
+                    return num(last[name])
+                except Exception:
+                    return None
+
+            out["gross_margin"] = _g("销售毛利率(%)")
+            out["net_margin"] = _g("销售净利率(%)")
+            out["debt_ratio"] = _g("资产负债率(%)")
+            out["ocf_ps"] = _g("每股经营性现金流(元)")
+            out["eps"] = _g("摊薄每股收益(元)")
+            out["np_growth"] = _g("净利润增长率(%)")
+            out["rev_growth"] = _g("主营业务收入增长率(%)")
+    except Exception:
+        pass
+    return out
 
 # ---------- 5. 基金分红（ETF） ----------
 def etf_div_map():
