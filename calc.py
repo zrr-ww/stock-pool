@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 """
-calc.py —— 规则层：raw.json + rules.json + holdings.txt → data.json / web/data.js
+calc.py —— 规则层 v3：raw.json + rules.json + holdings.txt → data.json / web/data.js
+门槛：股息≥4.5% · 连续分红≥5年 · ROE≥10%（3年均）；tags 里的 "veto:xxx" = 一票否决
 """
 import json
 from datetime import date, datetime
@@ -24,20 +25,18 @@ def lin(v, lo, hi, full):
     return clamp((v - lo) / (hi - lo), 0, 1) * full
 
 
-def gate_checks(s):
-    g1, g2 = RULES["low_pb"]["gate"], RULES["high_roe"]["gate"]
-    low = [
-        (s.get("pb") is not None and s["pb"] <= g1["pb_max"], f'PB {s.get("pb")}（需 ≤ {g1["pb_max"]}）'),
-        (s.get("pe") is not None and s["pe"] <= g1["pe_max"], f'PE {s.get("pe")}（需 ≤ {g1["pe_max"]}）'),
-        (s.get("turnover") is not None and s["turnover"] <= g1["turnover_max"], f'换手 {s.get("turnover")}%（需 ≤ {g1["turnover_max"]}%）'),
-        (s.get("div_yield") is not None and s["div_yield"] >= g1["div_yield_min"], f'股息 {s.get("div_yield")}%（需 ≥ {g1["div_yield_min"]}%）'),
+def gate_checks(s, tag):
+    g = RULES["gate"]
+    checks = [
+        (s.get("div_yield") is not None and s["div_yield"] >= g["div_yield_min"],
+         f'股息 {s.get("div_yield")}%（需 ≥ {g["div_yield_min"]}%）'),
+        (s.get("div_years") is not None and s["div_years"] >= g["div_years_min"],
+         f'连续分红 {s.get("div_years")} 年（需 ≥ {g["div_years_min"]} 年）'),
+        (s.get("roe3") is not None and s["roe3"] >= g["roe_min"],
+         f'ROE {s.get("roe3")}%（需 ≥ {g["roe_min"]}%）'),
     ]
-    high = [
-        (s.get("roe3") is not None and s["roe3"] >= g2["roe_min"], f'ROE {s.get("roe3")}%（需 ≥ {g2["roe_min"]}%）'),
-        (s.get("div_years") is not None and s["div_years"] >= g2["div_years_min"], f'连续分红 {s.get("div_years")} 年（需 ≥ {g2["div_years_min"]} 年）'),
-        (s.get("div_yield") is not None and s["div_yield"] >= g2["div_yield_min"], f'股息 {s.get("div_yield")}%（需 ≥ {g2["div_yield_min"]}%）'),
-    ]
-    return low, high
+    veto = [str(t).split(":", 1)[-1] for t in (tag or []) if str(t).startswith("veto")]
+    return checks, veto
 
 
 def score_of(s):
@@ -69,8 +68,6 @@ def ref_price_of(s, tag):
         pct = p["high_leverage"]
     elif "central_soe" in tag:
         pct = p["central_soe"]
-    elif s.get("pool") == "low_pb":
-        pct = p["low_pb"]
     else:
         pct = p["normal"]
     a = low + (high - low) * pct / 100.0
@@ -81,7 +78,7 @@ def ref_price_of(s, tag):
         dps = round(sum(x["dps"] for x in items), 4)
     b = None
     if dps:
-                b = dps / (RULES["ref_price"]["target_div_yield"] / 100.0)
+        b = dps / (RULES["ref_price"]["target_div_yield"] / 100.0)
     cands = [x for x in (a, b) if x is not None]
     if not cands:
         return None, None
@@ -138,8 +135,19 @@ def build_holdings(stocks, etfs):
     idx = {}
     for x in stocks + etfs:
         idx[x["code"]] = x
-    res = []
+    # 同一代码可写多行（分批买入）→ 股数相加、成本加权、建仓日取最早
+    agg = {}
     for h in read_holdings():
+        a = agg.setdefault(h["code"], {"code": h["code"], "shares": 0.0, "cost_mv": 0.0, "start": None})
+        a["shares"] += h["shares"]
+        a["cost_mv"] += h["shares"] * (h["cost"] or 0)
+        if h.get("start") and (a["start"] is None or h["start"] < a["start"]):
+            a["start"] = h["start"]
+    for a in agg.values():
+        a["cost"] = round(a["cost_mv"] / a["shares"], 4) if a["shares"] else 0.0
+
+    res = []
+    for h in agg.values():
         b = idx.get(h["code"])
         row = {"code": h["code"], "shares": h["shares"], "cost": h["cost"]}
         if not b:
@@ -156,7 +164,6 @@ def build_holdings(stocks, etfs):
         dps_ref = round(sum(x["dps"] for x in prev), 4)
         nd = next_div_date(cur)
 
-        annual = round(dps_ref * h["shares"], 2)
         if h.get("start"):
             st = h["start"]
             days = max((date.today() - st).days, 1)
@@ -171,6 +178,7 @@ def build_holdings(stocks, etfs):
             got_sum = round(dps_year * h["shares"], 2)
             start_s, days_out = None, 365
 
+        annual = round(dps_ref * h["shares"], 2)
         row.update({
             "name": b.get("name"), "price": price,
             "div_yield": b.get("div_yield"),
@@ -202,29 +210,24 @@ def main():
             s["year_low"], s["year_high"] = s.pop("low"), s.pop("high")
 
         tag = TAGS.get(code, [])
-        low_checks, high_checks = gate_checks(s)
-        ok_low = all(c[0] for c in low_checks)
-        ok_high = all(c[0] for c in high_checks)
+        checks, veto = gate_checks(s, tag)
+        ok = all(c[0] for c in checks) and not veto
 
         score, missing = score_of(s)
         s["score"] = score
-        s["pool"] = None
-        if ok_low and score >= RULES["low_pb"]["score_min"]:
-            s["pool"] = "low_pb"
-        elif ok_high:
-            s["pool"] = "high_roe"
+        s["pool"] = "ok" if ok else None
+        s["veto"] = veto
 
         notes = []
-        if s["pool"] == "low_pb":
-            notes.append(f'四条全中 + 质量分 {score} → 低估池')
-        elif s["pool"] == "high_roe":
-            notes.append(f'ROE {s.get("roe3")}% · 连续分红 {s.get("div_years")} 年 · 股息 {s.get("div_yield")}% → 优质池')
+        if ok:
+            notes.append(f'三条全中 + 质量分 {score} → 达标（可买）')
         else:
-            fail_low = [m for ok, m in low_checks if not ok]
-            fail_high = [m for ok, m in high_checks if not ok]
-            miss = fail_low if len(fail_low) <= len(fail_high) else fail_high
-            s["near"] = (len(miss) == 1)
-            notes.append("未过门槛：" + "；".join(miss))
+            fails = [m for okk, m in checks if not okk]
+            if veto:
+                notes.append("一票否决：" + "、".join(veto))
+            if fails:
+                notes.append("未过门槛：" + "；".join(fails))
+            s["near"] = (len(fails) == 1 and not veto)
 
         ref, src = ref_price_of(s, tag)
         price = s.get("price")
@@ -266,14 +269,14 @@ def main():
 
     print(f"数据日期 {out['as_of']}　股票 {len(out['stocks'])} 只　ETF {len(out['etfs'])} 只　持仓 {len(out['holdings'])} 条")
     for h in out["holdings"]:
-        print("  持仓", h.get("name"), h.get("shares"), "股 · 建仓", h.get("start"), "· 持有", h.get("days"),
-              "天 · 已收", h.get("got"), "· 年化", h.get("annual_div"), "· 下笔", h.get("next_date"))
+        print("  持仓", h.get("name"), h.get("shares"), "股 · 成本", h.get("cost"), "· 建仓", h.get("start"),
+              "· 已收", h.get("got"), "· 年度", h.get("annual_div"), "· 下笔", h.get("next_date"))
     print("\n代码   名称        现价    PB    PE   换手%  股息%  ROE3   位置%  分数  池    星")
     for s in out["stocks"]:
         print(f'{s["code"]} {str(s.get("name","")):<8} {s.get("price") or "—":>7} '
               f'{s.get("pb") or "—":>6} {s.get("pe") or "—":>6} {s.get("turnover") or "—":>5} '
               f'{s.get("div_yield") or "—":>6} {s.get("roe3") or "—":>6} {s.get("position") or "—":>6} '
-              f'{s["score"]:>5}  {s["pool"] or "-":<8} {"★" * s["stars"]}')
+              f'{s["score"]:>5}  {s["pool"] or "-":<6} {"★" * s["stars"]}')
         print("        " + " | ".join(s["notes"]))
     print("\n评分未参与项（等补字段）：" + ", ".join(missing))
 

@@ -263,14 +263,11 @@ function sec(title, sub, arr, fn){
 
 var stocks = D.stocks || [];
 var pools  = stocks.filter(function(s){ return s.pool; });
-var low    = pools.filter(function(s){ return s.pool === "low_pb"; });
-var high   = pools.filter(function(s){ return s.pool === "high_roe"; });
 var near   = stocks.filter(function(s){ return !s.pool && s.near; });
 var rest   = stocks.filter(function(s){ return !s.pool && !s.near; });
 
 document.getElementById("col-stocks").innerHTML =
-  sec("◆ 池子① · 低估池（低PB档）", "四条全中", low, function(s){ return card(s, "ok"); }) +
-  sec("◆ 池子② · 优质池（高ROE档）", "高ROE · 连续分红", high, function(s){ return card(s, "ok"); }) +
+  sec("◆ 达标 · 可买清单", "股息≥4.5 · 连分≥5年 · ROE≥10", pools, function(s){ return card(s, "ok"); }) +
   sec("◐ 差一点 · 等达标", "只差一项", near, function(s){ return card(s, "near"); }) +
   sec("◇ 观察中", "未过门槛", rest, function(s){ return card(s, "no"); });
 
@@ -304,17 +301,28 @@ function hcard(h){
 (function(){
   var hs = D.holdings || [];
   var el = document.getElementById("tab-hold");
+  var buy =
+    '<div class="hcard">' +
+      '<div class="hrow"><span class="hlab">记一笔买入</span><span class="hsub">自动合并进持仓（加权成本）</span></div>' +
+      '<div class="row" style="flex-wrap:wrap">' +
+        '<input id="buyCode" class="inp" placeholder="代码 601229" style="flex:1.3;min-width:90px;margin-top:0">' +
+        '<input id="buyQty" class="inp" placeholder="股数 500" style="flex:1;min-width:70px;margin-top:0">' +
+        '<input id="buyPrice" class="inp" placeholder="价格 8.80" style="flex:1;min-width:70px;margin-top:0">' +
+        '<button class="btn" onclick="addBuy()">买入</button>' +
+      '</div>' +
+      '<div class="note" id="buyMsg"></div>' +
+    '</div>';
   if(!hs.length){
-    el.innerHTML = '<div class="tip">还没有持仓。到「名单」页最下面的《我的持仓》里填：代码 股数 成本价，一行一只。</div>';
+    el.innerHTML = buy + '<div class="tip">还没有持仓。点上面买入，或到「名单」页《我的持仓》里填。</div>';
     return;
   }
   var mv = 0, cmv = 0, rec = 0, ann = 0;
   hs.forEach(function(h){ mv += h.mv || 0; cmv += h.cost_mv || 0; rec += h.received || 0; ann += h.annual_div || 0; });
-  el.innerHTML =
+  el.innerHTML = buy +
     '<div class="hcard sum">' +
       '<div class="hrow"><span class="hlab">年度分红测算</span><span class="hsub">基于 ' + hs.length + ' 只持仓</span></div>' +
       '<div class="hbig">¥' + f(ann, 2) + '</div>' +
-            '<div class="hmeta">市值 ¥' + f(mv, 0) + ' · 成本 ¥' + f(cmv, 0) + ' · 浮盈 ' + (mv - cmv >= 0 ? '+' : '') + '¥' + f(mv - cmv, 0) + '（' + f(cmv ? (mv - cmv) / cmv * 100 : 0) + '%）</div>' +
+      '<div class="hmeta">市值 ¥' + f(mv, 0) + ' · 成本 ¥' + f(cmv, 0) + ' · 浮盈 ' + (mv - cmv >= 0 ? '+' : '') + '¥' + f(mv - cmv, 0) + '（' + f(cmv ? (mv - cmv) / cmv * 100 : 0) + '%）</div>' +
       '<div class="hmeta">今年已收 ¥' + f(rec, 2) + ' · 综合息率 ' + f(cmv ? ann / cmv * 100 : 0) + '%</div>' +
     '</div>' + hs.map(hcard).join("");
 })();
@@ -406,6 +414,40 @@ document.querySelectorAll(".tabs button").forEach(function(b){
     if(b.dataset.t === "pool") loadPool();
   };
 });
+window.addBuy = async function(){
+  var msg = document.getElementById("buyMsg");
+  var code = (document.getElementById("buyCode").value || "").trim();
+  var qty = (document.getElementById("buyQty").value || "").trim();
+  var px = (document.getElementById("buyPrice").value || "").trim();
+  if(!/^\d{6}$/.test(code)){ msg.textContent = "代码要 6 位数字"; return; }
+  if(!qty){ msg.textContent = "填股数"; return; }
+  if(!(localStorage.getItem("ghpat") || "")){ msg.textContent = "先到「名单」页填 Token"; return; }
+  msg.textContent = "提交中…";
+  try {
+    var h = ghHeaders();
+    var api = "https://api.github.com/repos/" + GH.owner + "/" + GH.repo + "/contents/holdings.txt";
+    var r = await fetch(api + "?ref=" + GH.branch, {headers: h});
+    var text = "", sha = null;
+    if(r.ok){
+      var j = await r.json(); sha = j.sha;
+      var bin = atob(j.content.replace(/\n/g, ""));
+      var arr = Uint8Array.from(bin, function(c){ return c.charCodeAt(0); });
+      text = new TextDecoder().decode(arr);
+    }
+    var d = new Date();
+    var day = d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0") + "-" + String(d.getDate()).padStart(2,"0");
+    var line = code + " " + qty + " " + (px || "0") + " " + day;
+    var newText = (text.trim() ? text.trim() + "\n" : "") + line + "\n";
+    var body = {message: "买入 " + code + " " + qty + " 股 @" + (px || "现价"), content: b64(newText), branch: GH.branch};
+    if(sha) body.sha = sha;
+    var put = await fetch(api, {method: "PUT", headers: h, body: JSON.stringify(body)});
+    if(!put.ok) throw new Error("写入失败 " + put.status);
+    msg.textContent = "已记下 ✓ 1~2 分钟后刷新本页";
+    document.getElementById("buyCode").value = "";
+    document.getElementById("buyQty").value = "";
+    document.getElementById("buyPrice").value = "";
+  } catch(e) { msg.textContent = "失败：" + e.message; }
+};
 </script>
 </body>
 </html>
