@@ -1,6 +1,6 @@
 {
-  "_readme": "v5：股息率用滚动 12 个月已实施 D；周期股用 5–10 年平均 D；特别分红连续 3 年才计入；ETF 用指数股息率；参考分只作排序参考，不是门槛",
-  "version": 5,
+  "_readme": "v5.1（2026-12-27）：所有股票股息率统一用滚动 12 个月已实施 D ÷ 现价；参考价 = TTM D ÷ 4.5% 最低股息率；周期股仍保留两年否决、ETF 暂用基金滚动 12 个月分红；参考分只作排序参考",
+  "version": 5.1,
   "gate": {
     "div_yield_min": 4.5,
     "div_years_min": 5,
@@ -27,9 +27,8 @@
     "mid": 60
   },
   "ref_price": {
-    "R": 0.08,
-    "g_default": 0.03,
-    "g_cycle": 0.0
+    "method": "min_yield",
+    "min_yield": 0.045
   },
   "score": {
     "weights": {

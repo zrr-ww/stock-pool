@@ -121,10 +121,10 @@ td.r{background:#fdecec;color:#c0392b}
 <div class="tabbody" id="tab-hold" hidden></div>
 
 <div class="tabbody" id="tab-rule" hidden>
-  <div class="tip">规则 v5 · 阈值/参数在 <code>rules.json</code>，标签在 <code>tags.json</code>，特别分红标记在 <code>special_div.json</code>。数据源：同花顺金融数据 API。</div>
+  <div class="tip">规则 v5.1 · 阈值/参数在 <code>rules.json</code>，标签在 <code>tags.json</code>，特别分红标记在 <code>special_div.json</code>。数据源：同花顺金融数据 API。</div>
 
   <h3>① 达标门槛（三条全中）</h3>
-  <p><b>股息率 ≥ 4.5%</b>（一般公司：滚动 12 个月已实施每股分红 ÷ 现价；周期股：5～10 年平均 D ÷ 现价）</p>
+  <p><b>股息率 ≥ 4.5%</b>（所有公司：滚动 12 个月已实施每股分红 ÷ 现价）</p>
   <p><b>连续分红 ≥ 5 年</b></p>
   <p><b>ROE ≥ 10%</b>（近 3 年年报平均）｜周期股不足 5 年数据不买</p>
 
@@ -137,13 +137,8 @@ td.r{background:#fdecec;color:#c0392b}
   <h3>③ 软伤（可入选，但标注）</h3>
   <p>分红率 &gt; 70% 或 &lt; 30% ｜ 经营现金流覆盖 &lt; 1 倍（金融股豁免）</p>
 
-  <h3>④ 参考价（DDM）= D ÷ (R − g)</h3>
-  <table>
-    <tr><th>参数</th><th>取值</th></tr>
-    <tr><td>R 要求年化回报</td><td>8%</td></tr>
-    <tr><td>g 增长</td><td>3%；周期股 / 分红下降 → 0</td></tr>
-    <tr><td>D 每股分红</td><td>一般公司：滚动 12 个月已实施；周期股：5～10 年平均年度 D（g=0）</td></tr>
-  </table>
+  <h3>④ 参考价 = 滚动 12 个月 D ÷ 4.5%</h3>
+  <p>含义：现价 ≤ 参考价 ⇔ 按最近 12 个月已实施分红计算的股息率 ≥ 4.5%。这是“满足最低股息率要求的最高买入价”，不再使用 DDM 的 8% 要求回报率。</p>
   <p>特别分红：连续 3 个实施年度都发才计入，断一年剔除；未标记的特别分红需在 <code>special_div.json</code> 补录。</p>
   <p>现价 ≤ 参考价 → 可买；现价 &gt; 参考价 → 等（不再二次打折）</p>
 
@@ -178,7 +173,7 @@ td.r{background:#fdecec;color:#c0392b}
   <p>总回撤 −30% 停加仓 + 强制复盘，回撤收窄至 −20% 内恢复；年度再平衡（12 月）</p>
 
   <h3>⑩ 口径</h3>
-  <p>股息率 = 滚动 12 个月已实施 ÷ 现价（TTM）｜ 位置 = 250 交易日 ｜ ROE = 近 3 年年报平均</p>
+  <p>股息率 = 滚动 12 个月已实施 ÷ 现价（TTM）｜ 参考价 = TTM D ÷ 4.5% ｜ 位置 = 250 交易日 ｜ ROE = 近 3 年年报平均</p>
   <p>持仓「年度分红测算」= 最近完整年度已实施每股分红 × 股数（特别分红按 3 年规则计入）</p>
   <p>数据日期后自动更新；数据源：同花顺金融数据 API（fuyao.aicubes.cn）</p>
   <p>特例观察：TTM 与最近完整年度差异大、且长期分红/ROE 达标的股票（如双汇），会单列在「特例观察」，不计入达标；也可在 <code>tags.json</code> 加 <code>watch</code> 手工钉住。</p>

@@ -217,20 +217,11 @@ def soft_checks(s, tag):
 
 def ref_price_of(s, tag):
     cfg = RULES.get("ref_price", {})
-    r = cfg.get("R", 0.08)
-    g = cfg.get("g_default", 0.03)
-    if is_cycle(tag):
-        g = cfg.get("g_cycle", 0.0)
-        d = s.get("dps_avg")
-        basis = "5–10 年平均 D %s" % d if d is not None else "周期股历史不足 5 年"
-    else:
-        d = s.get("dps_ttm")
-        if s.get("div_cut") or s.get("dps_yoy_decline"):
-            g = cfg.get("g_cycle", 0.0)
-        basis = "TTM D %s" % d
+    r_min = cfg.get("min_yield") or (RULES.get("gate", {}).get("div_yield_min", 4.5) / 100.0)
+    d = s.get("dps_ttm")
     if not d or d <= 0:
-        return None, None, None
-    return round(d / (r - g), 2), ("DDM %s ÷ (%.0f%% − %.0f%%)" % (basis, r * 100, g * 100)), g
+        return None, None, r_min
+    return round(d / r_min, 2), ("TTM D %s ÷ %.1f%%" % (d, r_min * 100)), r_min
 
 
 def read_holdings():
@@ -403,19 +394,8 @@ def main():
         s["div_years"] = _consecutive_years(annual)
         s["div_year"] = today.year
 
-        if is_cycle(tag):
-            avg, n = _cycle_avg_dps(annual, today, RULES.get("cycle", {}), first_year)
-            s["dps_avg"] = avg
-            s["cycle_years"] = n
-            s["dps_used"] = avg
-            s["yield_basis"] = "5–10 年平均 D（%d 年）" % n if avg is not None else "历史不足 5 年"
-            avg5, n5 = _cycle_avg_dps(annual, today, {"max_years": 5, "min_years": 5}, first_year)
-            s["dps_avg_5y"] = avg5
-            r_cycle = RULES.get("ref_price", {}).get("R", 0.08) - RULES.get("ref_price", {}).get("g_cycle", 0.0)
-            s["ref_price_5y"] = round(avg5 / r_cycle, 2) if (avg5 and r_cycle > 0) else None
-        else:
-            s["dps_used"] = ttm
-            s["yield_basis"] = "滚动 12 个月 TTM"
+        s["dps_used"] = ttm
+        s["yield_basis"] = "滚动 12 个月 TTM"
         price = s.get("price")
         s["div_yield"] = round(s["dps_used"] / price * 100, 2) if (price and s.get("dps_used")) else None
         if s.get("dps_used") is not None and price:
@@ -437,9 +417,10 @@ def main():
         last_full_dps = s.get("dps_last_full") or 0
         ttm_dps = s.get("dps_ttm") or 0
         r_cfg = RULES.get("ref_price", {})
+        min_yield = r_cfg.get("min_yield") or (RULES.get("gate", {}).get("div_yield_min", 4.5) / 100.0)
         s["yield_last_full"] = round(last_full_dps / price * 100, 2) if (price and last_full_dps) else None
         s["ref_last_full"] = round(
-            last_full_dps / (r_cfg.get("R", 0.08) - r_cfg.get("g_default", 0.03)), 2
+            last_full_dps / min_yield, 2
         ) if last_full_dps else None
         watch_tag = any(str(t).startswith("watch") for t in (tag or []))
         auto_watch = bool(
@@ -478,10 +459,8 @@ def main():
             notes.append("%s · D=%s · 现价股息率 %s%%" % (
                 s.get("yield_basis"), s.get("dps_used"), s.get("div_yield")))
         if is_cycle(tag):
-            notes.append("周期股：%s 年数据；连续分红 %s 年；ROE3 %s%%" % (
-                s.get("cycle_years"), s.get("div_years"), s.get("roe3")))
-        if s.get("div_yoy_decline"):
-            notes.append("TTM 分红低于上一年度（g 取 0）")
+            notes.append("周期股（两年否决口径）；连续分红 %s 年；ROE3 %s%%" % (
+                s.get("div_years"), s.get("roe3")))
         if s.get("div_cut"):
             notes.append("最近完整年度分红 %s 低于上年 %s" % (
                 s.get("dps_last_full"), s.get("dps_prev_full")))
@@ -490,9 +469,6 @@ def main():
                 "特例观察（%s）：TTM D=%s；最近完整年度 D=%s，按完整年度股息率 %s%%、辅助参考价 ¥%s（非 v5 门槛口径）" % (
                     s.get("watch_reason"), s.get("dps_ttm"), s.get("dps_last_full"),
                     s.get("yield_last_full"), s.get("ref_last_full")))
-        if is_cycle(tag) and s.get("ref_price_5y") is not None and (s.get("cycle_years") or 0) > 5:
-            notes.append("辅助：5 年均 D=%s → 参考价 ¥%s（当前页面主口径为 %s 年）" % (
-                s.get("dps_avg_5y"), s.get("ref_price_5y"), s.get("cycle_years")))
 
         if ref and price:
             if price <= ref:
