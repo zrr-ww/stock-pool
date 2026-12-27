@@ -121,7 +121,7 @@ td.r{background:#fdecec;color:#c0392b}
 <div class="tabbody" id="tab-hold" hidden></div>
 
 <div class="tabbody" id="tab-rule" hidden>
-  <div class="tip">规则 v5.1 · 阈值/参数在 <code>rules.json</code>，标签在 <code>tags.json</code>，特别分红标记在 <code>special_div.json</code>。数据源：同花顺金融数据 API。</div>
+  <div class="tip">规则 v5.2 · 阈值/参数在 <code>rules.json</code>，标签在 <code>tags.json</code>，特别分红标记在 <code>special_div.json</code>。数据源：同花顺金融数据 API。</div>
 
   <h3>① 达标门槛（三条全中）</h3>
   <p><b>股息率 ≥ 4.5%</b>（所有公司：滚动 12 个月已实施每股分红 ÷ 现价）</p>
@@ -130,7 +130,7 @@ td.r{background:#fdecec;color:#c0392b}
 
   <h3>② 一票否决（硬伤，自动）</h3>
   <p>一般公司：净利或营收单年下调 ≥ 10%</p>
-  <p>周期股：净利或营收连续两年下调 ≥ 10% 才否决；分红下降或停发仍否决</p>
+  <p>周期股：净利或营收连续两年下调 ≥ 10% 才否决；分红下降或停发仍否决（分红按财年归属比较，不按除权日自然年）</p>
   <p>负债率 &gt; 75%（银行/保险/证券豁免）｜ 公告停分/取消 → D=0 否决</p>
   <p>手打标签 <code>veto:xxx</code>：ST、立案、审计非标、大额减持、高质押、强周期顶部</p>
 
@@ -174,9 +174,9 @@ td.r{background:#fdecec;color:#c0392b}
 
   <h3>⑩ 口径</h3>
   <p>股息率 = 滚动 12 个月已实施 ÷ 现价（TTM）｜ 参考价 = TTM D ÷ 4.5% ｜ 位置 = 250 交易日 ｜ ROE = 近 3 年年报平均</p>
-  <p>持仓「年度分红测算」= 最近完整年度已实施每股分红 × 股数（特别分红按 3 年规则计入）</p>
+  <p>分红按财年（分红所属报告期）归集：中期 + 末期归同一财年；「最近完整财年」比较与持仓「年度分红测算」都用这个口径（特别分红按 3 年规则计入）</p>
   <p>数据日期后自动更新；数据源：同花顺金融数据 API（fuyao.aicubes.cn）</p>
-  <p>特例观察：TTM 与最近完整年度差异大、且长期分红/ROE 达标的股票（如双汇），会单列在「特例观察」，不计入达标；也可在 <code>tags.json</code> 加 <code>watch</code> 手工钉住。</p>
+  <p>特例观察：TTM 与最近完整财年差异大、且长期分红/ROE 达标的股票（如双汇），会单列在「特例观察」，不计入达标；也可在 <code>tags.json</code> 加 <code>watch</code> 手工钉住。</p>
 </div>
 
 <div class="tabbody" id="tab-pool" hidden>
@@ -255,6 +255,18 @@ function divBlock(s){
     arr.forEach(function(x){ t += x.dps; });
     h += '<div class="note" style="color:#9a97ad">' + k + ' 年：' + arr.length + ' 次 · ' + f(t, 3) + ' 元</div>';
   });
+  var byFy = s.div_by_fy;
+  if(byFy){
+    var fyKeys = Object.keys(byFy).sort().reverse();
+    if(fyKeys.length){
+      h += '<div class="note" style="margin-top:6px"><b>按财年（分红所属报告期，规则口径）</b></div>';
+      fyKeys.forEach(function(k){
+        var arr = byFy[k], t = 0;
+        arr.forEach(function(x){ t += x.dps; });
+        h += '<div class="note" style="color:#9a97ad">' + k + ' 财年：' + arr.length + ' 次 · ' + f(t, 3) + ' 元</div>';
+      });
+    }
+  }
   h += '</div>';
   return h;
 }
@@ -334,7 +346,7 @@ function hcard(h){
       '<div class="hmeta">计划 ' + h.target + '% ｜ 当前 ' + f(h.weight, 1) + '%' +
       (h.weight_diff == null ? "" : '（' + (h.weight_diff > 0 ? '超配 +' : '低配 ') + f(h.weight_diff, 1) + '%）') + '</div>') +
     '<div class="hdark">' +
-      '<div class="hrow"><span class="hlab">年度分红测算</span><span class="hsub">基于最近完整年度已实施分红</span></div>' +
+      '<div class="hrow"><span class="hlab">年度分红测算</span><span class="hsub">基于最近完整财年已实施分红</span></div>' +
       '<div class="hbig">¥' + f(h.annual_div, 2) + '</div>' +
       '<div class="hgrid">' +
         '<div><span>建仓以来已收</span><b class="gold">¥' + f(h.got, 2) + '</b></div>' +

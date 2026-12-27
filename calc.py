@@ -58,13 +58,29 @@ def _eligible_events(code, events):
     return kept, dropped
 
 
+def _fiscal_year(e):
+    """分红所属财年（报告期年份）；缺失时按除权月份兜底。"""
+    fy = e.get("fy")
+    if fy is not None:
+        try:
+            return int(fy)
+        except (TypeError, ValueError):
+            pass
+    ex = _date(e.get("ex"))
+    if not ex:
+        return None
+    # 兜底：年报分红通常在次年 4–7 月除权，中期分红在当年 8 月以后。
+    return ex.year if ex.month >= 8 else ex.year - 1
+
+
 def _annual_totals(events):
+    """按财年（分红所属报告期）汇总每股现金分红。"""
     out = {}
     for e in events:
-        ex = _date(e.get("ex"))
-        if not ex:
+        fy = _fiscal_year(e)
+        if fy is None:
             continue
-        out[ex.year] = out.get(ex.year, 0.0) + float(e.get("dps") or 0)
+        out[fy] = out.get(fy, 0.0) + float(e.get("dps") or 0)
     return {y: round(v, 4) for y, v in out.items() if v > 0}
 
 
@@ -185,8 +201,9 @@ def hard_checks(s, tag):
         hard.append("负债率 %s%% > %s%%" % (debt, debt_max))
 
     if s.get("div_cut"):
-        hard.append("分红下降或停发（最近完整年度 %s vs 上年 %s）" % (
-            s.get("dps_last_full"), s.get("dps_prev_full")))
+        hard.append("分红下降或停发（%s 财年 %s vs %s 财年 %s）" % (
+            s.get("last_full_year"), s.get("dps_last_full"),
+            s.get("prev_full_year"), s.get("dps_prev_full")))
     if s.get("dps_used") is not None and s["dps_used"] <= 0:
         hard.append("D = 0（停分/取消）")
     if s.get("dividend_data_missing"):
@@ -370,21 +387,32 @@ def main():
                 s["div_by_year"].setdefault(str(ex.year), []).append(e)
         for yy in s["div_by_year"]:
             s["div_by_year"][yy].sort(key=lambda x: x.get("ex") or "")
+        s["div_by_fy"] = {}
+        for e in events:
+            fy = _fiscal_year(e)
+            if fy is not None and fy >= today.year - 5:
+                s["div_by_fy"].setdefault(str(fy), []).append(e)
+        for yy in s["div_by_fy"]:
+            s["div_by_fy"][yy].sort(key=lambda x: x.get("ex") or "")
         annual = _annual_totals(events)
         s["annual_totals"] = annual
 
-        # 最近两个完整年度（当前年不计入“完整年度”）
+        # 最近两个完整财年（按分红所属报告期；当前财年不计入“完整财年”）
         completed = sorted([y for y in annual if y < today.year])
         last_full = completed[-1] if completed else None
         prev_full = completed[-2] if len(completed) > 1 else None
         s["dps_last_full"] = annual.get(last_full) if last_full else None
         s["dps_prev_full"] = annual.get(prev_full) if prev_full else None
         s["last_full_year"] = last_full
+        s["prev_full_year"] = prev_full
         s["div_cut"] = bool(
             last_full is not None and prev_full is not None
             and annual.get(last_full, 0) < annual.get(prev_full, 0)
         )
-        s["dps_year_cur"] = round(annual.get(today.year, 0), 4)
+        s["dps_year_cur"] = round(sum(
+            float(e.get("dps") or 0) for e in events
+            if _date(e.get("ex")) is not None and _date(e.get("ex")).year == today.year
+        ), 4)
 
         ttm = _ttm_dps(events, today)
         prior_ttm = _prior_ttm_dps(events, today)
@@ -462,11 +490,12 @@ def main():
             notes.append("周期股（两年否决口径）；连续分红 %s 年；ROE3 %s%%" % (
                 s.get("div_years"), s.get("roe3")))
         if s.get("div_cut"):
-            notes.append("最近完整年度分红 %s 低于上年 %s" % (
-                s.get("dps_last_full"), s.get("dps_prev_full")))
+            notes.append("最近完整财年（%s）分红 %s 低于上一财年（%s）%s" % (
+                s.get("last_full_year"), s.get("dps_last_full"),
+                s.get("prev_full_year"), s.get("dps_prev_full")))
         if s.get("watch_special"):
             notes.append(
-                "特例观察（%s）：TTM D=%s；最近完整年度 D=%s，按完整年度股息率 %s%%、辅助参考价 ¥%s（非 v5 门槛口径）" % (
+                "特例观察（%s）：TTM D=%s；最近完整财年 D=%s，按完整财年股息率 %s%%、辅助参考价 ¥%s（非 v5 门槛口径）" % (
                     s.get("watch_reason"), s.get("dps_ttm"), s.get("dps_last_full"),
                     s.get("yield_last_full"), s.get("ref_last_full")))
 

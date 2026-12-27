@@ -323,6 +323,49 @@ def get_dividends(code):
     return events
 
 
+EASTMONEY_DIV_URL = "https://datacenter-web.eastmoney.com/api/data/v1/get"
+
+
+def get_dividend_fiscal_years(code):
+    """每次分红所属财年（报告期年份）。
+
+    同花顺复权因子接口只有除权日和每股分红，没有报告期；这里用东方财富分红送配
+    数据按除权日匹配 REPORT_DATE 年份，供 calc.py 按财年口径比较。失败返回空字典，
+    由 calc.py 按除权日所在月份兜底。
+    """
+    ck = "divfy_" + code
+    cached = cache_get(ck, 7)
+    if isinstance(cached, dict):
+        return cached
+    params = {
+        "reportName": "RPT_SHAREBONUS_DET",
+        "columns": "SECURITY_CODE,REPORT_DATE,EX_DIVIDEND_DATE,PRETAX_BONUS_RMB,ASSIGN_PROGRESS",
+        "pageNumber": 1,
+        "pageSize": 100,
+        "sortColumns": "REPORT_DATE,EX_DIVIDEND_DATE",
+        "sortTypes": "-1,-1",
+        "filter": '(SECURITY_CODE="%s")' % code,
+    }
+    out = {}
+    try:
+        url = EASTMONEY_DIV_URL + "?" + urllib.parse.urlencode(params)
+        req = urllib.request.Request(
+            url,
+            headers={"User-Agent": "stock-pool/2.0", "Accept": "application/json"},
+        )
+        with urllib.request.urlopen(req, timeout=25) as r:
+            body = json.loads(r.read().decode("utf-8"))
+        for row in ((body.get("result") or {}).get("data") or []):
+            ex = str(row.get("EX_DIVIDEND_DATE") or "")[:10]
+            rep = str(row.get("REPORT_DATE") or "")[:10]
+            if len(ex) == 10 and len(rep) == 10:
+                out[ex] = int(rep[:4])
+        cache_put(ck, out)
+    except Exception as e:
+        print("      [warn] %s 分红报告期获取失败: %s" % (code, e))
+    return out
+
+
 # ---------- 4. 财务报表（批量） ----------
 def get_statements(codes):
     if not codes:
@@ -559,6 +602,13 @@ def main():
         s.update(indicators.get(code, {}))
         try:
             events = get_dividends(code)
+            fy_map = get_dividend_fiscal_years(code)
+            for e in events:
+                fy = fy_map.get(e.get("ex"))
+                if fy is None:
+                    exd = date.fromisoformat(e["ex"])
+                    fy = exd.year if exd.month >= 8 else exd.year - 1
+                e["fy"] = fy
             s["div_events"] = events
             s["div_by_year"] = _by_year(events)
         except Exception as e:
