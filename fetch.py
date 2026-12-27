@@ -1,39 +1,165 @@
 # -*- coding: utf-8 -*-
 """
-fetch.py —— 两池选股 · 数据抓取层（只抓、不算）
+fetch.py —— 两池选股 · 同花顺 Financial-API 数据抓取层（只抓、不算）
+
 用法：
-    python fetch.py            抓 pool.txt + etf.txt 全部
-    python fetch.py --sample   只抓前 3 只
-    python fetch.py --hist     强制重抓一年日线
+    python fetch.py
+
+凭据：
+    环境变量 HITHINK_FINANCE_API_KEY
+    或本机 ~/.config/hithink-finance/credentials.env 中的同名配置
+
 产物：raw.json
 """
-import argparse
 import json
-import time
+import os
 import re
-from datetime import date, timedelta
+import sys
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
-
-import pandas as pd
-import requests
-import akshare as ak
 
 ROOT = Path(__file__).resolve().parent
 RAW_PATH = ROOT / "raw.json"
-CACHE_DIR = ROOT / "cache"
-CACHE_DIR.mkdir(exist_ok=True)
-SLEEP = 1.0
+CACHE_PATH = ROOT / "fundamentals_cache.json"
+API_BASE = "https://fuyao.aicubes.cn"
+CST = timezone(timedelta(hours=8))
+MIN_INTERVAL = 0.12          # 约 8 QPS，留出余量，低于个人账户 10 QPS 上限
 
-_UA = {
-    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
-                  "(KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
-    "Referer": "https://quote.eastmoney.com/",
-}
+
+def load_api_key():
+    key = (os.environ.get("HITHINK_FINANCE_API_KEY") or "").strip()
+    if key:
+        return key
+    cred = Path.home() / ".config" / "hithink-finance" / "credentials.env"
+    if cred.exists():
+        for line in cred.read_text(encoding="utf-8", errors="ignore").splitlines():
+            line = line.strip()
+            if line.startswith("export "):
+                line = line[7:].strip()
+            if line.startswith("HITHINK_FINANCE_API_KEY="):
+                return line.split("=", 1)[1].strip().strip('"').strip("'")
+    raise SystemExit(
+        "缺少 HITHINK_FINANCE_API_KEY。请在 GitHub Actions Secret 或本机 "
+        "~/.config/hithink-finance/credentials.env 中配置。"
+    )
+
+
+KEY = load_api_key()
+_last_request = 0.0
+
+
+def load_cache():
+    if not CACHE_PATH.exists():
+        return {}
+    try:
+        d = json.loads(CACHE_PATH.read_text(encoding="utf-8"))
+        return d if isinstance(d, dict) else {}
+    except Exception:
+        return {}
+
+
+CACHE = load_cache()
+
+
+def cache_get(key, ttl_days):
+    entry = CACHE.get(key)
+    if not isinstance(entry, dict):
+        return None
+    try:
+        d = date.fromisoformat(entry.get("date") or "")
+    except Exception:
+        return None
+    if (date.today() - d).days > ttl_days:
+        return None
+    return entry.get("data")
+
+
+def cache_put(key, data):
+    CACHE[key] = {"date": date.today().isoformat(), "data": data}
+
+
+def save_cache():
+    CACHE_PATH.write_text(json.dumps(CACHE, ensure_ascii=False, separators=(",", ":")),
+                          encoding="utf-8")
+
+
+def _throttle():
+    global _last_request
+    wait = MIN_INTERVAL - (time.time() - _last_request)
+    if wait > 0:
+        time.sleep(wait)
+    _last_request = time.time()
+
+
+def api_get(path, params=None):
+    """调用同花顺 Financial-API；成功返回 data，失败抛出异常。"""
+    params = params or {}
+    qs = urllib.parse.urlencode(params)
+    url = API_BASE + path + (("?" + qs) if qs else "")
+    last_err = None
+    for attempt in range(4):
+        _throttle()
+        req = urllib.request.Request(
+            url,
+            headers={
+                "X-api-key": KEY,
+                "User-Agent": "stock-pool/2.0",
+                "Accept": "application/json",
+            },
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=35) as r:
+                body = json.loads(r.read().decode("utf-8"))
+            code = body.get("code")
+            if code == 0:
+                return body.get("data") or {}
+            msg = str(body.get("message") or "")
+            if code == 4001:
+                if "daily_limited" in msg:
+                    raise RuntimeError("同花顺 API 每日额度已用完，请明天再试")
+                time.sleep(1.2)
+                last_err = RuntimeError("同花顺 API 限流：" + msg)
+                continue
+            if code in (5002, 5003) and attempt < 3:
+                time.sleep(1.5 * (attempt + 1))
+                last_err = RuntimeError("同花顺 API 上游异常：" + msg)
+                continue
+            raise RuntimeError("同花顺 API %s 返回 code=%s：%s" % (path, code, msg))
+        except urllib.error.HTTPError as e:
+            detail = ""
+            try:
+                detail = e.read().decode("utf-8", errors="ignore")[:300]
+            except Exception:
+                pass
+            if e.code == 429:
+                if "daily_limited" in detail:
+                    raise RuntimeError("同花顺 API 每日额度已用完，请明天再试")
+                time.sleep(1.2)
+                last_err = RuntimeError("同花顺 API HTTP 429 限流")
+                continue
+            if e.code >= 500 and attempt < 3:
+                time.sleep(1.5 * (attempt + 1))
+                last_err = RuntimeError("同花顺 API HTTP %s" % e.code)
+                continue
+            raise RuntimeError("同花顺 API HTTP %s：%s" % (e.code, detail))
+        except Exception as e:
+            last_err = e
+            if attempt < 3:
+                time.sleep(1.5 * (attempt + 1))
+                continue
+            raise
+    raise last_err or RuntimeError("同花顺 API 请求失败")
 
 
 def num(x):
     if x is None:
         return None
+    if isinstance(x, (int, float)) and not isinstance(x, bool):
+        return float(x)
     s = str(x).replace("%", "").replace(",", "").strip()
     if s in ("", "nan", "None", "--", "-", "NaT"):
         return None
@@ -41,10 +167,6 @@ def num(x):
         return float(s)
     except ValueError:
         return None
-
-
-def col(df, name):
-    return df[name] if name in df.columns else pd.Series([None] * len(df), index=df.index)
 
 
 def read_list(fname):
@@ -66,347 +188,429 @@ def read_list(fname):
     return out
 
 
-# ---------- 1. 快照（腾讯，1 个请求） ----------
-def get_spot(codes):
-    syms = ",".join(("sh" if c[0] in "569" else "sz") + c for c in codes)
-    url = "https://qt.gtimg.cn/q=" + syms
-    h = {"User-Agent": _UA["User-Agent"], "Referer": "https://gu.qq.com/"}
-    r = requests.get(url, headers=h, timeout=15)
-    r.encoding = "gbk"
-    rows = []
-    for line in r.text.split(";"):
-        if "=" not in line:
-            continue
-        f = line.split("=", 1)[1].strip().strip('"').split("~")
-        if len(f) < 50:
-            continue
-        cap = num(f[45])
-        fcap = num(f[44])
-        rows.append({
-            "代码": f[2].zfill(6),
-            "名称": f[1],
-            "最新价": num(f[3]),
-            "涨跌幅": num(f[32]),
-            "成交额": num(f[37]),
-            "换手率": num(f[38]),
-            "市盈率-动态": num(f[39]),
-            "市净率": num(f[46]),
-            "总市值": cap * 1e8 if cap else None,
-            "流通市值": fcap * 1e8 if fcap else None,
-        })
-    if not rows:
-        return pd.DataFrame(columns=["名称", "最新价", "涨跌幅", "成交额", "换手率",
-                                     "市盈率-动态", "市净率", "总市值", "流通市值"])
-    return pd.DataFrame(rows).set_index("代码")
+def exchange_of(code):
+    if code[0] in "569":
+        return "SH"
+    if code[0] in "48" or code.startswith("92"):
+        return "BJ"
+    return "SZ"
 
 
-# ---------- 2. 一年区间 → 位置%（腾讯） ----------
-def year_range(code, etf=False, force=False):
-    tag = "etf" if etf else "stk"
-    cache = CACHE_DIR / f"{tag}_{code}.json"
-    if not force and cache.exists():
-        try:
-            d = json.loads(cache.read_text(encoding="utf-8"))
-            if d.get("date") == str(date.today()):
-                return d
-        except Exception:
-            pass
-    sym = ("sh" if code[0] in "569" else "sz") + code
-    url = "https://web.ifzq.gtimg.cn/appstock/app/fqkline/get"
-    r = requests.get(url, params={"param": f"{sym},day,,,320,qfq"},
-                     headers=_UA, timeout=15)
-    r.raise_for_status()
-    data = (r.json().get("data") or {}).get(sym) or {}
-    rows = data.get("qfqday") or data.get("day") or []
-    rows = rows[-250:]
-    if not rows:
+def thscode(code):
+    return code + "." + exchange_of(code)
+
+
+def chunks(seq, n):
+    for i in range(0, len(seq), n):
+        yield seq[i:i + n]
+
+
+def ts_to_date(ms):
+    if ms is None:
+        return None
+    return datetime.fromtimestamp(ms / 1000.0, tz=CST).date().isoformat()
+
+
+def ms_now():
+    return int(datetime.now(tz=CST).timestamp() * 1000)
+
+
+def date_start_ms(d):
+    return int(datetime(d.year, d.month, d.day, tzinfo=CST).timestamp() * 1000)
+
+
+# ---------- 1. 股票快照 + 估值 ----------
+def get_stock_snapshots(codes):
+    if not codes:
         return {}
-    low = min(float(x[4]) for x in rows)
-    high = max(float(x[3]) for x in rows)
-    close = float(rows[-1][2])
-    pos = (close - low) / (high - low) * 100 if high > low else None
-    out = {"date": str(date.today()), "low": round(low, 3), "high": round(high, 3),
-           "close": round(close, 3),
-           "position": round(pos, 1) if pos is not None else None}
-    cache.write_text(json.dumps(out, ensure_ascii=False), encoding="utf-8")
-    return out
+    ths = [thscode(c) for c in codes]
+    snap = api_get("/api/a-share/prices/snapshot", {"thscodes": ",".join(ths)})
+    val = api_get("/api/a-share/valuations/snapshot", {"thscodes": ",".join(ths)})
 
-
-# ---------- 3. 分红（自然年） ----------
-def _div_sina(code):
-    """新浪 分红配股（含 中期 / 特别分派）→ [{"ex": Timestamp, "dps": 每股}]"""
-    from bs4 import BeautifulSoup
-    url = "http://vip.stock.finance.sina.com.cn/corp/go.php/vISSUE_ShareBonus/stockid/%s.phtml" % code
-    r = requests.get(url, headers=_UA, timeout=20)
-    r.encoding = "gb18030"
-    try:
-        soup = BeautifulSoup(r.text, "lxml")
-    except Exception:
-        soup = BeautifulSoup(r.text, "html.parser")
-    out = []
-    for tb in soup.find_all("table"):
-        if "除权除息日" not in tb.get_text():
-            continue
-        for tr in tb.find_all("tr"):
-            tds = [td.get_text(strip=True) for td in tr.find_all("td")]
-            if len(tds) < 6:
-                continue
-            k = next((i for i, x in enumerate(tds) if "实施" in x), None)
-            if k is None or k == 0 or k + 1 >= len(tds):
-                continue
-            v = num(tds[k - 1])
-            ex = pd.to_datetime(tds[k + 1], errors="coerce")
-            if pd.isna(ex) or not v or v <= 0:
-                continue
-            out.append({"ex": ex, "dps": round(v / 10.0, 4)})
-    return out
-
-
-def div_info(code, price):
-    """本自然年已实施分红 → 当年股息率 + 历年分红明细（新浪为主，东财兜底）"""
-    recs = []
-    try:
-        recs = _div_sina(code)
-    except Exception as e:
-        print("      [warn] 新浪分红失败", code, e)
-
-    if not recs:
-        try:
-            df = ak.stock_fhps_detail_em(symbol=code)
-            if df is not None and not df.empty and "现金分红-现金分红比例" in df.columns:
-                exs = pd.to_datetime(col(df, "除权除息日"), errors="coerce")
-                for (_, rr), ex in zip(df.iterrows(), exs):
-                    v = num(rr.get("现金分红-现金分红比例"))
-                    if pd.isna(ex) or not v or v <= 0:
-                        continue
-                    recs.append({"ex": ex, "dps": round(v / 10.0, 4)})
-        except Exception as e:
-            print("      [warn] 东财分红失败", code, e)
-
-    if not recs:
-        return {}
-
-    paid = pd.DataFrame(recs)
-    paid["ex"] = pd.to_datetime(paid["ex"], errors="coerce")
-    paid = paid.dropna(subset=["ex"]).sort_values("ex")
-    today = pd.Timestamp(date.today())
-    paid = paid[paid["ex"] <= today]
-    if paid.empty:
-        return {}
-
-    y0 = pd.Timestamp(date.today().year, 1, 1)
-    year_sum = float(paid.loc[paid["ex"] >= y0, "dps"].sum())
-
-    by_year = {}
-    for _, r in paid.iterrows():
-        y = int(r["ex"].year)
-        if y < date.today().year - 3:
-            continue
-        by_year.setdefault(str(y), []).append(
-            {"ex": r["ex"].strftime("%Y-%m-%d"), "dps": round(float(r["dps"]), 4)})
-
-    cur = by_year.get(str(date.today().year), [])
-
-    ys = sorted(set(int(x) for x in paid["ex"].dt.year))
-    n = 0
-    if ys:
-        n = 1
-        for i in range(len(ys) - 1, 0, -1):
-            if ys[i] - ys[i - 1] == 1:
-                n += 1
-            else:
-                break
-
-    return {"dps_year": round(year_sum, 4),
-            "div_year": date.today().year,
-            "div_yield": round(year_sum / price * 100, 2) if price else None,
-            "div_count_year": len(cur),
-            "div_seq": len(cur),
-            "div_by_year": by_year,
-            "div_years": n,
-            "last_div_year": ys[-1] if ys else None}
-
-
-# ---------- 4. ROE（新浪，近 3 年年报平均） ----------
-def roe_info(code):
-    df = None
-    for k in range(3):
-        try:
-            df = ak.stock_financial_analysis_indicator(symbol=code,
-                                                      start_year=str(date.today().year - 4))
-            break
-        except Exception:
-            if k == 2:
-                raise
-            time.sleep(5)
-    if df is None or df.empty or "净资产收益率(%)" not in df.columns:
-        return {}
-    df = df.copy()
-    if "日期" in df.columns:
-        df["rpt"] = pd.to_datetime(df["日期"], errors="coerce")
-    else:
-        df["rpt"] = pd.to_datetime(df.index, errors="coerce")
-    df["roe"] = pd.to_numeric(df["净资产收益率(%)"], errors="coerce")
-    ann = df[df["rpt"].dt.month == 12].sort_values("rpt")
-    s = ann["roe"].dropna().tail(3)
-    if s.empty:
-        s = df.sort_values("rpt")["roe"].dropna().tail(3)
-    if s.empty:
-        return {}
-    out = {"roe3": round(float(s.mean()), 2),
-           "roe_list": [round(float(x), 2) for x in s]}
-    try:
-        if len(ann):
-            last = ann.iloc[-1]
-
-            def _g(name):
-                try:
-                    return num(last[name])
-                except Exception:
-                    return None
-
-            out["gross_margin"] = _g("销售毛利率(%)") or _g("主营业务利润率(%)")
-            out["net_margin"] = _g("销售净利率(%)")
-            out["debt_ratio"] = _g("资产负债率(%)")
-            out["ocf_ps"] = _g("每股经营性现金流(元)")
-            out["eps"] = _g("摊薄每股收益(元)")
-            out["np_growth"] = _g("净利润增长率(%)")
-            out["rev_growth"] = _g("主营业务收入增长率(%)")
-    except Exception:
-        pass
-    return out
-
-# ---------- 5. 基金分红（ETF） ----------
-def etf_div_map():
-    """近两年基金分红：{代码: {年: [{"ex","dps"}]}}"""
     out = {}
-    for yr in (date.today().year, date.today().year - 1):
-        try:
-            df = ak.fund_fh_em(year=str(yr))
-        except Exception as e:
-            print("  [warn] fund_fh_em", yr, "失败：", e)
-            continue
-        if df is None or df.empty:
-            continue
-        cc = "基金代码" if "基金代码" in df.columns else "BZDM"
-        ac = "分红" if "分红" in df.columns else "FHFCZ"
-        dc = ("除息日期" if "除息日期" in df.columns
-              else ("除息日" if "除息日" in df.columns else "FSRQ"))
-        amt = pd.to_numeric(df[ac], errors="coerce")
-        dt_ = pd.to_datetime(df[dc], errors="coerce")
-        for code, a, d in zip(df[cc].astype(str).str.zfill(6), amt, dt_):
-            if pd.isna(a) or pd.isna(d):
-                continue
-            out.setdefault(code, {}).setdefault(str(int(d.year)), []).append(
-                {"ex": d.strftime("%Y-%m-%d"), "dps": round(float(a), 4)})
-    for c in out:
-        for y in out[c]:
-            out[c][y].sort(key=lambda x: x["ex"])
+    for item in snap.get("item") or []:
+        code = str(item.get("ticker") or "")
+        out[code] = {
+            "code": code,
+            "price": num(item.get("last_price")),
+            "pct": num(item.get("price_change_ratio_pct")),
+            "amount": num(item.get("turnover")),
+            "volume": num(item.get("volume")),
+            "high_today": num(item.get("high_price")),
+            "low_today": num(item.get("low_price")),
+            "prev_close": num(item.get("prev_price")),
+        }
+    for item in val.get("item") or []:
+        code = str(item.get("ticker") or "")
+        row = out.setdefault(code, {"code": code})
+        row.update({
+            "name": item.get("name"),
+            "pe": num(item.get("pe_ttm")),
+            "pe_mrq": num(item.get("pe_mrq")),
+            "pb": num(item.get("pb_mrq")),
+            "ps": num(item.get("ps_ttm")),
+            "pcf": num(item.get("pcf_ttm")),
+        })
     return out
+
+
+# ---------- 2. 250 交易日区间 ----------
+def _range_from_bars(bars):
+    bars = sorted([b for b in (bars or []) if b.get("close_price") is not None],
+                  key=lambda x: x.get("date_ms") or 0)
+    bars = bars[-250:]
+    if not bars:
+        return {}
+    lows = [num(b.get("low_price")) for b in bars if num(b.get("low_price")) is not None]
+    highs = [num(b.get("high_price")) for b in bars if num(b.get("high_price")) is not None]
+    closes = [num(b.get("close_price")) for b in bars if num(b.get("close_price")) is not None]
+    if not lows or not highs or not closes:
+        return {}
+    low, high, close = min(lows), max(highs), closes[-1]
+    pos = (close - low) / (high - low) * 100 if high > low else None
+    return {
+        "low": round(low, 3),
+        "high": round(high, 3),
+        "close": round(close, 3),
+        "position": round(pos, 1) if pos is not None else None,
+        "bars": len(bars),
+        "last_bar": ts_to_date(bars[-1].get("date_ms")),
+    }
+
+
+def get_stock_histories(codes, days=450):
+    if not codes:
+        return {}
+    start = date_start_ms(date.today() - timedelta(days=days))
+    end = ms_now()
+    out = {}
+    for group in chunks([thscode(c) for c in codes], 10):
+        data = api_get(
+            "/api/a-share/prices/historical-batch",
+            {
+                "thscodes": ",".join(group),
+                "interval": "1d",
+                "start": start,
+                "end": end,
+                "adjust": "forward",
+            },
+        )
+        for g in data.get("item") or []:
+            code = str(g.get("thscode") or "").split(".")[0]
+            out[code] = _range_from_bars(g.get("item") or [])
+    return out
+
+
+# ---------- 3. 分红事件 ----------
+def get_dividends(code):
+    ck = "div_" + code
+    cached = cache_get(ck, 3)
+    if isinstance(cached, list):
+        return cached
+    data = api_get(
+        "/api/a-share/corporate-actions/adjustment-factors",
+        {"thscode": thscode(code)},
+    )
+    events = []
+    for x in data.get("item") or []:
+        dps = num(x.get("dividend_per_share"))
+        ex = ts_to_date(x.get("ex_date_ms"))
+        if dps is None or dps <= 0 or not ex:
+            continue
+        events.append({"ex": ex, "dps": round(dps, 4)})
+    events.sort(key=lambda x: x["ex"])
+    cache_put(ck, events)
+    return events
+
+
+# ---------- 4. 财务报表（批量） ----------
+def get_statements(codes):
+    if not codes:
+        return {}, {}, {}
+    cached = {}
+    missing = []
+    for c in codes:
+        data = cache_get("stmt_" + c, 7)
+        if isinstance(data, dict):
+            cached[c] = data
+        else:
+            missing.append(c)
+    out_inc, out_bs, out_cf = {}, {}, {}
+    for c, data in cached.items():
+        out_inc[c] = data.get("income") or []
+        out_bs[c] = data.get("balance") or []
+        out_cf[c] = data.get("cash") or []
+    if not missing:
+        return out_inc, out_bs, out_cf
+    tmp_inc, tmp_bs, tmp_cf = {}, {}, {}
+    for group in chunks([thscode(c) for c in missing], 10):
+        base = {"thscodes": ",".join(group), "period": "annual", "limit": 4}
+        for path, store in (
+            ("/api/a-share/financials/income-statements-batch", tmp_inc),
+            ("/api/a-share/financials/balance-sheets-batch", tmp_bs),
+            ("/api/a-share/financials/cash-flow-statements-batch", tmp_cf),
+        ):
+            data = api_get(path, base)
+            for g in data.get("item") or []:
+                code = str(g.get("thscode") or "").split(".")[0]
+                store[code] = sorted(
+                    g.get("item") or [],
+                    key=lambda x: x.get("fiscal_year") or 0,
+                    reverse=True,
+                )
+    for c in missing:
+        inc, bs, cf = tmp_inc.get(c, []), tmp_bs.get(c, []), tmp_cf.get(c, [])
+        out_inc[c], out_bs[c], out_cf[c] = inc, bs, cf
+        cache_put("stmt_" + c, {"income": inc, "balance": bs, "cash": cf})
+    return out_inc, out_bs, out_cf
+
+
+# ---------- 5. 财务指标（ROE 等，按年） ----------
+def get_indicators(code, years=3):
+    ck = "ind_" + code
+    cached = cache_get(ck, 20)
+    if isinstance(cached, dict):
+        return cached
+    by_year = {}
+    y = date.today().year - 1
+    for i in range(years + 1):
+        year = y - i
+        try:
+            data = api_get(
+                "/api/a-share/financials/indicators",
+                {"thscode": thscode(code), "report": "%d-4" % year},
+            )
+        except Exception:
+            continue
+        flat = {}
+        for ab in data.get("abilities") or []:
+            for ind in ab.get("indicators") or []:
+                flat[ind.get("index_id")] = num(ind.get("value"))
+        flat["_year"] = year
+        by_year[year] = flat
+        if len([x for x in by_year.values() if x.get("index_weighted_avg_roe") is not None]) >= years:
+            break
+    roe_vals = []
+    for year in sorted(by_year, reverse=True):
+        v = by_year[year].get("index_weighted_avg_roe")
+        if v is not None:
+            roe_vals.append(round(v, 2))
+        if len(roe_vals) >= years:
+            break
+    latest_year = max([yy for yy, x in by_year.items()
+                       if x.get("assets_debt_ratio") is not None or x.get("index_weighted_avg_roe") is not None],
+                      default=None)
+    latest = by_year.get(latest_year, {}) if latest_year else {}
+    out = {
+        "roe3": round(sum(roe_vals) / len(roe_vals), 2) if roe_vals else None,
+        "roe_list": roe_vals,
+        "gross_margin": latest.get("sale_gross_margin"),
+        "net_margin": latest.get("sale_net_interest_ratio"),
+        "debt_ratio": latest.get("assets_debt_ratio"),
+    }
+    cache_put(ck, out)
+    return out
+
+
+# ---------- 6. ETF 数据 ----------
+def get_etf_data(codes):
+    if not codes:
+        return {}
+    ths = [thscode(c) for c in codes]
+    snap = api_get("/api/fund/market/snapshot", {"thscode": ",".join(ths)})
+    out = {}
+    for item in snap.get("item") or []:
+        code = str(item.get("ticker") or "")
+        out[code] = {
+            "code": code,
+            "price": num(item.get("last_price")),
+            "pct": num(item.get("price_change_ratio_pct")),
+            "amount": num(item.get("turnover")),
+            "turnover": num(item.get("turnover_ratio_pct")),
+            "prev_close": num(item.get("prev_price")),
+        }
+
+    # 历史日线（批量，最多 5 年）
+    start = date_start_ms(date.today() - timedelta(days=450))
+    end = ms_now()
+    for group in chunks(ths, 10):
+        data = api_get(
+            "/api/fund/market/historical-batch",
+            {"thscodes": ",".join(group), "interval": "1d", "start": start, "end": end},
+        )
+        for g in data.get("item") or []:
+            code = str(g.get("thscode") or "").split(".")[0]
+            out.setdefault(code, {"code": code}).update(_range_from_bars(g.get("item") or []))
+
+    for code in codes:
+        row = out.setdefault(code, {"code": code})
+        row.setdefault("errors", [])
+        # 基金资料
+        try:
+            prof = cache_get("fund_profile_" + code, 20)
+            if not isinstance(prof, dict):
+                prof = api_get("/api/fund/profile/detail", {"thscode": thscode(code)})
+                items = prof.get("item") or []
+                p = items[0] if items else {}
+                prof = {
+                    "name": p.get("fund_name"),
+                    "fund_scale": num(p.get("fund_scale")),
+                    "index_code": p.get("main_index_thscode"),
+                    "index_name": p.get("main_index_name"),
+                    "unit_nav": num(p.get("unit_nav")),
+                }
+                cache_put("fund_profile_" + code, prof)
+            row.update(prof)
+        except Exception as e:
+            row["errors"].append("profile:%s" % e)
+        # 基金分红（只记账 + 缺指数股息率时兜底展示）
+        try:
+            events = cache_get("fund_div_" + code, 7)
+            if not isinstance(events, list):
+                div = api_get("/api/fund/corporate-actions/dividends", {"thscode": thscode(code)})
+                events = []
+                for x in div.get("item") or []:
+                    dps = num(x.get("per_ten_cash_before_tax"))
+                    ex = ts_to_date(x.get("ex_dividend_date_ms"))
+                    if dps is None or dps <= 0 or not ex:
+                        continue
+                    events.append({"ex": ex, "dps": round(dps / 10.0, 4)})
+                events.sort(key=lambda x: x["ex"])
+                cache_put("fund_div_" + code, events)
+            row["fund_dividends"] = events
+            row["div_by_year"] = _by_year(events)
+        except Exception as e:
+            row["errors"].append("fund_div:%s" % e)
+    return out
+
+
+def _by_year(events, keep_years=4):
+    y = date.today().year
+    out = {}
+    for e in events:
+        yy = int(e["ex"][:4])
+        if yy < y - keep_years:
+            continue
+        out.setdefault(str(yy), []).append(e)
+    return out
+
+
+# ---------- 汇总 ----------
+def _growth(rows, field):
+    """rows 按 fiscal_year 降序。返回最新一期和上一期的同比（%）。"""
+    vals = []
+    for x in rows:
+        v = num(x.get(field))
+        if v is not None:
+            vals.append((x.get("fiscal_year"), v))
+    vals.sort(key=lambda t: t[0] or 0, reverse=True)
+    hist = []
+    for i in range(len(vals) - 1):
+        fy, cur = vals[i]
+        prev_fy, prev = vals[i + 1]
+        if prev_fy is None or fy is None or prev_fy != fy - 1:
+            continue
+        if prev == 0:
+            continue
+        hist.append({"fy": fy, "yoy": round((cur - prev) / abs(prev) * 100, 2)})
+    return hist
 
 
 def main():
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--sample", action="store_true")
-    ap.add_argument("--hist", action="store_true")
-    args = ap.parse_args()
-
     stocks = read_list("pool.txt")
     etfs = read_list("etf.txt")
-    if args.sample:
-        stocks, etfs = stocks[:3], etfs[:2]
+    errors = []
 
-    print("[1/4] 拉快照（腾讯）…")
-    spot = get_spot(stocks + etfs)
-    print(f"      OK，{len(spot)} 只")
+    print("[1/5] 拉取股票快照与估值…")
+    snapshot = get_stock_snapshots(stocks)
+    print("      %d 只" % len(snapshot))
 
-    out = {"fetched_at": pd.Timestamp.now().strftime("%Y-%m-%d %H:%M:%S"),
-           "stocks": {}, "etfs": {}}
+    print("[2/5] 拉取 250 日行情…")
+    histories = get_stock_histories(stocks)
+    print("      %d 只" % len(histories))
 
-    print(f"[2/4] 股票 {len(stocks)} 只（快照 / 日线 / 分红 / ROE）…")
+    print("[3/5] 拉取财务报表与分红…")
+    incomes, balances, cashflows = get_statements(stocks)
+    indicators = {}
     for i, code in enumerate(stocks, 1):
-        item = {"code": code, "errors": []}
-        sub = spot[spot.index == code]
-        if len(sub):
-            r = sub.iloc[0]
-            item.update(name=str(r.get("名称", "")),
-                        price=num(r.get("最新价")), pct=num(r.get("涨跌幅")),
-                        turnover=num(r.get("换手率")), pe=num(r.get("市盈率-动态")),
-                        pb=num(r.get("市净率")), mktcap=num(r.get("总市值")),
-                        float_cap=num(r.get("流通市值")))
-        else:
-            item["errors"].append("快照无此代码")
         try:
-            item.update(year_range(code, etf=False, force=args.hist))
+            indicators[code] = get_indicators(code)
         except Exception as e:
-            item["errors"].append(f"hist:{e}")
-        try:
-            item.update(div_info(code, item.get("price") or 0))
-        except Exception as e:
-            item["errors"].append(f"div:{e}")
-        try:
-            item.update(roe_info(code))
-        except Exception as e:
-            item["errors"].append(f"roe:{e}")
-        out["stocks"][code] = item
-        time.sleep(SLEEP)
-        print(f"      {i:>2}/{len(stocks)} {code} {item.get('name', '')}")
+            indicators[code] = {}
+            errors.append("%s indicators:%s" % (code, e))
+        print("      %2d/%d %s" % (i, len(stocks), code))
 
-    etf_spot = spot
-    etf_div_all = etf_div_map()
-    print(f"[3/4] ETF {len(etfs)} 只 …")
-    for i, code in enumerate(etfs, 1):
-        item = {"code": code, "errors": []}
-        sub = etf_spot[etf_spot.index == code]
-        if len(sub):
-            r = sub.iloc[0]
-            item.update(name=str(r.get("名称", "")),
-                        price=num(r.get("最新价")), pct=num(r.get("涨跌幅")),
-                        amount=num(r.get("成交额")), mktcap=num(r.get("总市值")),
-                        float_cap=num(r.get("流通市值")))
-        try:
-            item.update(year_range(code, etf=True, force=args.hist))
-        except Exception as e:
-            item["errors"].append(f"hist:{e}")
-        dd = etf_div_all.get(code, {})
-        cur = dd.get(str(date.today().year), [])
-        tot = sum(x["dps"] for x in cur)
-        if item.get("price"):
-            item["dps_year"] = round(tot, 4)
-            item["div_year"] = date.today().year
-            item["div_yield"] = round(tot / item["price"] * 100, 2)
-            item["div_count_year"] = len(cur)
-            item["div_seq"] = len(cur)
-            item["div_by_year"] = dd
-        out["etfs"][code] = item
-        time.sleep(SLEEP)
-        print(f"      {i:>2}/{len(etfs)} {code} {item.get('name', '')}")
+    print("[4/5] 拉取 ETF 数据…")
+    etf_data = get_etf_data(etfs)
+    print("      %d 只" % len(etf_data))
 
-    RAW_PATH.write_text(json.dumps(out, ensure_ascii=False, indent=1,
-                                   default=lambda o: o.item() if hasattr(o, "item") else str(o)),
-                        encoding="utf-8")
-    print(f"[4/4] 已写 {RAW_PATH.name}（{RAW_PATH.stat().st_size / 1024:.0f} KB）")
+    out = {
+        "source": "同花顺金融数据 API（fuyao.aicubes.cn）",
+        "fetched_at": datetime.now(tz=CST).strftime("%Y-%m-%d %H:%M:%S"),
+        "stocks": {},
+        "etfs": {},
+        "errors": errors,
+    }
+
+    for code in stocks:
+        s = {"code": code, "errors": []}
+        s.update(snapshot.get(code, {}))
+        s.update(histories.get(code, {}))
+        s.update(indicators.get(code, {}))
+        try:
+            events = get_dividends(code)
+            s["div_events"] = events
+            s["div_by_year"] = _by_year(events)
+        except Exception as e:
+            s["errors"].append("dividends:%s" % e)
+            s["div_events"] = []
+
+        inc = incomes.get(code, [])
+        bs = balances.get(code, [])
+        cf = cashflows.get(code, [])
+        s["np_growth_hist"] = _growth(inc, "parent_holder_net_profit")
+        s["rev_growth_hist"] = _growth(inc, "operating_income")
+        if inc:
+            latest = inc[0]
+            prev = inc[1] if len(inc) > 1 else None
+            s["fy"] = latest.get("fiscal_year")
+            s["eps"] = num(latest.get("basic_eps"))
+            s["parent_np"] = num(latest.get("parent_holder_net_profit"))
+            s["revenue"] = num(latest.get("operating_income"))
+            s["parent_np_prev"] = num(prev.get("parent_holder_net_profit")) if prev else None
+            s["revenue_prev"] = num(prev.get("operating_income")) if prev else None
+        if bs:
+            latest = bs[0]
+            s["assets_total"] = num(latest.get("assets_total"))
+            s["total_debt"] = num(latest.get("total_debt"))
+            if s["assets_total"] and s["total_debt"] is not None:
+                s["debt_ratio_calc"] = round(s["total_debt"] / s["assets_total"] * 100, 2)
+        if cf:
+            s["act_cash_flow_net"] = num(cf[0].get("act_cash_flow_net"))
+        out["stocks"][code] = s
+
+    out["etfs"] = etf_data
+    save_cache()
+    RAW_PATH.write_text(
+        json.dumps(out, ensure_ascii=False, indent=1, default=lambda o: o.item() if hasattr(o, "item") else str(o)),
+        encoding="utf-8",
+    )
+    print("[5/5] 已写 %s（%.0f KB）" % (RAW_PATH.name, RAW_PATH.stat().st_size / 1024))
 
     print("\n=== 股票 ===")
-    print("代码   名称        现价    PB    PE    换手%  股息%  ROE3   位置%  连分")
-    for c, d in out["stocks"].items():
-        print(f"{c} {str(d.get('name', '')):<8} "
-              f"{d.get('price') or '—':>7} {d.get('pb') or '—':>6} {d.get('pe') or '—':>6} "
-              f"{d.get('turnover') or '—':>5} {d.get('div_yield') or '—':>6} "
-              f"{d.get('roe3') or '—':>6} {d.get('position') or '—':>6} {d.get('div_years') or 0:>4}")
-        if d["errors"]:
-            print("        ⚠ " + "; ".join(d["errors"]))
+    for code, s in out["stocks"].items():
+        print("  %s %-8s 价=%s 位置=%s 股息事件=%d ROE3=%s 错误=%s" % (
+            code, s.get("name") or "", s.get("price"), s.get("position"),
+            len(s.get("div_events") or []), s.get("roe3"),
+            "; ".join(s.get("errors") or []) or "无"))
 
     print("\n=== ETF ===")
-    print("代码   名称        现价     股息%  位置%  规模(亿)")
-    for c, d in out["etfs"].items():
-        cap = d.get("mktcap")
-        print(f"{c} {str(d.get('name', '')):<8} {d.get('price') or '—':>7} "
-              f"{d.get('div_yield') or '—':>6} {d.get('position') or '—':>6} "
-              f"{(cap / 1e8) if cap else '—':>8}")
-        if d["errors"]:
-            print("        ⚠ " + "; ".join(d["errors"]))
+    for code, e in out["etfs"].items():
+        print("  %s %-16s 价=%s 位置=%s 规模=%s 指数=%s 错误=%s" % (
+            code, e.get("name") or "", e.get("price"), e.get("position"),
+            e.get("fund_scale"), e.get("index_name"),
+            "; ".join(e.get("errors") or []) or "无"))
 
 
 if __name__ == "__main__":
-    main()	
+    main()

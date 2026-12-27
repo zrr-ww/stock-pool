@@ -121,33 +121,36 @@ td.r{background:#fdecec;color:#c0392b}
 <div class="tabbody" id="tab-hold" hidden></div>
 
 <div class="tabbody" id="tab-rule" hidden>
-  <div class="tip">规则 v4（通用版）· 阈值/参数在 <code>rules.json</code>，标签在 <code>tags.json</code>。</div>
+  <div class="tip">规则 v5 · 阈值/参数在 <code>rules.json</code>，标签在 <code>tags.json</code>，特别分红标记在 <code>special_div.json</code>。数据源：同花顺金融数据 API。</div>
 
   <h3>① 达标门槛（三条全中）</h3>
-  <p><b>股息率 ≥ 4.5%</b>（当年已实施每股分红 ÷ 现价）</p>
+  <p><b>股息率 ≥ 4.5%</b>（一般公司：滚动 12 个月已实施每股分红 ÷ 现价；周期股：5～10 年平均 D ÷ 现价）</p>
   <p><b>连续分红 ≥ 5 年</b></p>
-  <p><b>ROE ≥ 10%</b>（近 3 年平均）</p>
+  <p><b>ROE ≥ 10%</b>（近 3 年年报平均）｜周期股不足 5 年数据不买</p>
 
   <h3>② 一票否决（硬伤，自动）</h3>
-  <p>净利单年 −10% 以上 ｜ 营收单年 −10% 以上 ｜ 负债率 &gt; 75%（银行/保险/证券豁免）</p>
+  <p>一般公司：净利或营收单年下调 ≥ 10%</p>
+  <p>周期股：净利或营收连续两年下调 ≥ 10% 才否决；分红下降或停发仍否决</p>
+  <p>负债率 &gt; 75%（银行/保险/证券豁免）｜ 公告停分/取消 → D=0 否决</p>
   <p>手打标签 <code>veto:xxx</code>：ST、立案、审计非标、大额减持、高质押、强周期顶部</p>
 
   <h3>③ 软伤（可入选，但标注）</h3>
-  <p>分红率 &gt; 70% 或 &lt; 30% ｜ 经营现金流覆盖 &lt; 1 倍（金融豁免）</p>
+  <p>分红率 &gt; 70% 或 &lt; 30% ｜ 经营现金流覆盖 &lt; 1 倍（金融股豁免）</p>
 
   <h3>④ 参考价（DDM）= D ÷ (R − g)</h3>
   <table>
     <tr><th>参数</th><th>取值</th></tr>
     <tr><td>R 要求年化回报</td><td>8%</td></tr>
-    <tr><td>g 增长</td><td>3%；周期股 / 今年分红少于去年 → 0</td></tr>
-    <tr><td>D 每股分红</td><td>今年已实施；今年次数 &lt; 去年 → 用去年全年</td></tr>
+    <tr><td>g 增长</td><td>3%；周期股 / 分红下降 → 0</td></tr>
+    <tr><td>D 每股分红</td><td>一般公司：滚动 12 个月已实施；周期股：5～10 年平均年度 D（g=0）</td></tr>
   </table>
+  <p>特别分红：连续 3 个实施年度都发才计入，断一年剔除；未标记的特别分红需在 <code>special_div.json</code> 补录。</p>
   <p>现价 ≤ 参考价 → 可买；现价 &gt; 参考价 → 等（不再二次打折）</p>
 
   <h3>⑤ 指标格子底色</h3>
   <table>
     <tr><th>指标</th><th>绿（达标）</th><th>橙（差一点）</th><th>红（不达标）</th></tr>
-    <tr><td>股息(当年)</td><td class="g">≥4.5%</td><td class="o">≥4.0%</td><td class="r">&lt;4.0%</td></tr>
+    <tr><td>股息率</td><td class="g">≥4.5%</td><td class="o">≥4.0%</td><td class="r">&lt;4.0%</td></tr>
     <tr><td>ROE3</td><td class="g">≥10%</td><td class="o">≥8%</td><td class="r">&lt;8%</td></tr>
     <tr><td>连分年</td><td class="g">≥5</td><td class="o">≥3</td><td class="r">&lt;3</td></tr>
     <tr><td>位置</td><td class="g">≤40%</td><td class="o">≤60%</td><td class="r">&gt;60%</td></tr>
@@ -163,17 +166,21 @@ td.r{background:#fdecec;color:#c0392b}
   <p><b>★</b> 达标 ｜ <b>☆</b> 未达标</p>
 
   <h3>⑧ ETF</h3>
+  <p>D = 指数每股分红（当前用 指数股息率 × 现价，指数股息率暂为人工配置约值，需复核）</p>
   <p>参考价 = D ÷ 目标股息率（A股红利 5% ｜ 港股通 8%）</p>
   <p>三档买点 = 250 日区间 60% / 40% / 20% 分位</p>
-  <p>卖出：每份 +8%；跟踪指数股息率 &lt; 4% 清仓</p>
+  <p>卖出：指数股息率 &lt; 4% 减 1/3，&lt; 3.5% 清仓；港股通 ETF 溢价 ≤ 1% 才买</p>
+  <p>基金实际分红只记账，不用于计算指数股息率。</p>
 
   <h3>⑨ 仓位 / 资金</h3>
-  <p>目标：主力红利 ETF 40% ｜ 红利个股 15%×2 ｜ 港股通 ETF 10% ｜ 成长 ETF 10% ｜ 现金 10%</p>
-  <p>每月追加 4000；现金 ≥10%；总回撤 −30% 停加仓；年度再平衡（偏离 &gt;5pp）</p>
+  <p>目标：主力红利 ETF 40% ｜ 红利个股 15%×2（每行业 1 只）｜ 港股通 ETF 10% ｜ 成长 ETF 10% ｜ 现金 10%</p>
+  <p>每月追加 4000；每月最多 1～2 笔；同一标的当月只买一次；未用完进现金池（现金下限 10%）</p>
+  <p>总回撤 −30% 停加仓 + 强制复盘，回撤收窄至 −20% 内恢复；年度再平衡（12 月）</p>
 
   <h3>⑩ 口径</h3>
-  <p>股息率 = 当年已实施 ÷ 现价（不是 TTM）｜ 位置 = 250 日 ｜ ROE = 近 3 年均</p>
-  <p>持仓「年度分红测算」= 去年全年 × 股数</p>
+  <p>股息率 = 滚动 12 个月已实施 ÷ 现价（TTM）｜ 位置 = 250 交易日 ｜ ROE = 近 3 年年报平均</p>
+  <p>持仓「年度分红测算」= 最近完整年度已实施每股分红 × 股数（特别分红按 3 年规则计入）</p>
+  <p>数据日期后自动更新；数据源：同花顺金融数据 API（fuyao.aicubes.cn）</p>
 </div>
 
 <div class="tabbody" id="tab-pool" hidden>
@@ -222,16 +229,26 @@ function tile(label, val, cls){
 }
 
 document.getElementById("sub").textContent =
-  "数据日期 " + (D.as_of || "—") + " · 收盘后更新 · " + D.stocks.length + " 只股票 + " + D.etfs.length + " 只 ETF";
+  "数据日期 " + (D.as_of || "—") + " · 数据源 " + (D.source || "同花顺金融数据 API") +
+  " · " + D.stocks.length + " 只股票 + " + D.etfs.length + " 只 ETF";
 
 function divBlock(s){
   var b = s.div_by_year;
   if(!b) return "";
   var y = String(s.div_year || "");
   var cur = b[y] || [];
+  var isEtf = s.fund_ttm_dps != null;
+  var ttm = isEtf ? s.fund_ttm_dps : s.dps_ttm;
+  var yearCur = s.dps_year_cur;
+  if(yearCur == null){ var t0 = 0; cur.forEach(function(x){ t0 += x.dps; }); yearCur = t0; }
   var h = '<div class="divs">';
-  h += '<div class="note"><b>本年度分红 ' + cur.length + ' 次' +
-       (cur.length ? '，合计 ' + f(s.dps_year, 3) + ' 元/股' : '') + '</b></div>';
+  h += '<div class="note"><b>' + (isEtf ? '基金实际分红（仅记账，滚动 12 个月）' : '滚动 12 个月 D') +
+       '：' + f(ttm, 3) + ' 元/股' +
+       (s.dps_avg != null ? ' ｜ 5–10 年平均 D：' + f(s.dps_avg, 3) + ' 元/股' : '') +
+       (s.special_excluded && s.special_excluded.length ? ' ｜ 特别分红剔除 ' + s.special_excluded.length + ' 次' : '') +
+       '</b></div>';
+  h += '<div class="note">本年度（' + y + '）已实施 ' + cur.length + ' 次' +
+       (cur.length ? '，合计 ' + f(yearCur, 3) + ' 元/股' : '') + '</div>';
   cur.forEach(function(it, i){
     h += '<div class="note">第 ' + (i + 1) + ' 次 · ' + it.ex + ' · ' + f(it.dps, 3) + ' 元' +
          (i === cur.length - 1 ? '　← 最近一次' : '') + '</div>';
@@ -262,12 +279,12 @@ function card(s, cls){
     '<div class="kv">' +
       tile("PB", f(s.pb), "") +
       tile("PE", f(s.pe), "") +
-      tile("股息(当年)", f(s.div_yield) + "%", c3(s.div_yield, function(v){return v>=4.5;}, function(v){return v>=4.0;})) +
+      tile("股息率", f(s.div_yield) + "%", c3(s.div_yield, function(v){return v>=4.5;}, function(v){return v>=4.0;})) +
       tile("ROE3", f(s.roe3, 1) + "%", c3(s.roe3, function(v){return v>=10;}, function(v){return v>=8;})) +
       tile("位置", f(s.position, 0) + "%", c3(s.position, function(v){return v<=40;}, function(v){return v<=60;})) +
       tile("换手", f(s.turnover) + "%", "") +
       tile("连分年", s.div_years == null ? "—" : s.div_years, c3(s.div_years, function(v){return v>=5;}, function(v){return v>=3;})) +
-      tile("质量分", f(s.score, 0), "") +
+      tile("参考分", f(s.score, 0), "") +
     '</div>' + notes + divBlock(s) + '</div>';
 }
 
@@ -278,9 +295,9 @@ function etfCard(e){
     '<div class="top"><div><span class="name">' + (e.name || "") + '</span><span class="code">' + e.code + '</span></div>' +
     '<div><span class="px">¥' + f(e.price) + '</span></div></div>' +
     '<div class="kv">' +
-      tile("股息(当年)", f(e.div_yield) + "%", c3(e.div_yield, function(v){return v>=5;}, function(v){return v>=4.2;})) +
+      tile("指数股息率", f(e.div_yield) + "%", c3(e.div_yield, function(v){return v>=5;}, function(v){return v>=4.2;})) +
       tile("位置", f(e.position, 0) + "%", c3(e.position, function(v){return v<=40;}, function(v){return v<=60;})) +
-      tile("规模(亿)", f((e.mktcap || 0) / 1e8, 0), "") +
+      tile("规模(亿)", f((e.fund_scale || e.mktcap || 0) / 1e8, 0), "") +
       tile("参考价", e.ref_price == null ? "—" : "¥" + f(e.ref_price, 3), rc) +
     '</div>' + ns + divBlock(e) + '</div>';
 }
@@ -297,7 +314,7 @@ var near   = stocks.filter(function(s){ return !s.pool && s.near; });
 var rest   = stocks.filter(function(s){ return !s.pool && !s.near; });
 
 document.getElementById("col-stocks").innerHTML =
-  sec("◆ 达标 · 可买清单", "股息≥4.5 · 连分≥5年 · ROE≥10", pools, function(s){ return card(s, "ok"); }) +
+  sec("◆ 达标 · 可买清单", "股息率≥4.5 · 连分≥5年 · ROE≥10", pools, function(s){ return card(s, "ok"); }) +
   sec("◐ 差一点 · 等达标", "只差一项", near, function(s){ return card(s, "near"); }) +
   sec("◇ 观察中", "未过门槛", rest, function(s){ return card(s, "no"); });
 
@@ -318,7 +335,7 @@ function hcard(h){
       '<div class="hmeta">计划 ' + h.target + '% ｜ 当前 ' + f(h.weight, 1) + '%' +
       (h.weight_diff == null ? "" : '（' + (h.weight_diff > 0 ? '超配 +' : '低配 ') + f(h.weight_diff, 1) + '%）') + '</div>') +
     '<div class="hdark">' +
-      '<div class="hrow"><span class="hlab">年度分红测算</span><span class="hsub">基于去年分红</span></div>' +
+      '<div class="hrow"><span class="hlab">年度分红测算</span><span class="hsub">基于最近完整年度已实施分红</span></div>' +
       '<div class="hbig">¥' + f(h.annual_div, 2) + '</div>' +
       '<div class="hgrid">' +
         '<div><span>建仓以来已收</span><b class="gold">¥' + f(h.got, 2) + '</b></div>' +

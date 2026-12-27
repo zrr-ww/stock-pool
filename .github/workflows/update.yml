@@ -8,7 +8,10 @@ on:
     paths:
       - "pool.txt"
       - "etf.txt"
+      - "holdings.txt"
       - "rules.json"
+      - "tags.json"
+      - "special_div.json"
       - "web/index.html"
       - ".github/workflows/update.yml"
       - "calc.py"
@@ -32,10 +35,9 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: 安装依赖
-        run: pip install -U akshare pandas requests
-
       - name: 抓数
+        env:
+          HITHINK_FINANCE_API_KEY: ${{ secrets.HITHINK_FINANCE_API_KEY }}
         run: python fetch.py
 
       - name: 计算
@@ -45,7 +47,7 @@ jobs:
         run: |
           git config user.name "actions"
           git config user.email "actions@users.noreply.github.com"
-          git add raw.json data.json web/data.js
+          git add raw.json data.json web/data.js fundamentals_cache.json
           git commit -m "data: $(date -u +%F)" || echo "no change"
           git pull --no-rebase -X ours --no-edit || true
           git push || (sleep 10 && git push)
