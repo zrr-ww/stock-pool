@@ -133,20 +133,70 @@ def year_range(code, etf=False, force=False):
 
 
 # ---------- 3. 分红（自然年） ----------
+def _div_sina(code):
+    """新浪 分红配股（含 中期 / 特别分派）→ [{"ex": Timestamp, "dps": 每股}]"""
+    from bs4 import BeautifulSoup
+    url = "http://vip.stock.finance.sina.com.cn/corp/go.php/vISSUE_ShareBonus/stockid/%s.phtml" % code
+    r = requests.get(url, headers=_UA, timeout=20)
+    r.encoding = "gb18030"
+    try:
+        soup = BeautifulSoup(r.text, "lxml")
+    except Exception:
+        soup = BeautifulSoup(r.text, "html.parser")
+    out = []
+    for tb in soup.find_all("table"):
+        if "除权除息日" not in tb.get_text():
+            continue
+        for tr in tb.find_all("tr"):
+            tds = [td.get_text(strip=True) for td in tr.find_all("td")]
+            if len(tds) < 6:
+                continue
+            k = next((i for i, x in enumerate(tds) if "实施" in x), None)
+            if k is None or k == 0 or k + 1 >= len(tds):
+                continue
+            v = num(tds[k - 1])
+            ex = pd.to_datetime(tds[k + 1], errors="coerce")
+            if pd.isna(ex) or not v or v <= 0:
+                continue
+            out.append({"ex": ex, "dps": round(v / 10.0, 4)})
+    return out
+
+
 def div_info(code, price):
-    """本自然年已实施分红 → 当年股息率 + 历年分红明细"""
-    df = ak.stock_fhps_detail_em(symbol=code)
-    if df is None or df.empty or "现金分红-现金分红比例" not in df.columns:
+    """本自然年已实施分红 → 当年股息率 + 历年分红明细（新浪为主，东财兜底）"""
+    recs = []
+    try:
+        recs = _div_sina(code)
+    except Exception as e:
+        print("      [warn] 新浪分红失败", code, e)
+
+    if not recs:
+        try:
+            df = ak.stock_fhps_detail_em(symbol=code)
+            if df is not None and not df.empty and "现金分红-现金分红比例" in df.columns:
+                exs = pd.to_datetime(col(df, "除权除息日"), errors="coerce")
+                for (_, rr), ex in zip(df.iterrows(), exs):
+                    v = num(rr.get("现金分红-现金分红比例"))
+                    if pd.isna(ex) or not v or v <= 0:
+                        continue
+                    recs.append({"ex": ex, "dps": round(v / 10.0, 4)})
+        except Exception as e:
+            print("      [warn] 东财分红失败", code, e)
+
+    if not recs:
         return {}
-    df = df.copy()
-    df["dps"] = pd.to_numeric(df["现金分红-现金分红比例"], errors="coerce") / 10.0
-    df["ex"] = pd.to_datetime(col(df, "除权除息日"), errors="coerce")
-    df["rpt"] = pd.to_datetime(col(df, "报告期"), errors="coerce")
+
+    paid = pd.DataFrame(recs)
+    paid["ex"] = pd.to_datetime(paid["ex"], errors="coerce")
+    paid = paid.dropna(subset=["ex"]).sort_values("ex")
     today = pd.Timestamp(date.today())
-    paid = df[(df["dps"].notna()) & (df["dps"] > 0) & (df["ex"].notna()) & (df["ex"] <= today)].copy()
-    paid = paid.sort_values("ex")
+    paid = paid[paid["ex"] <= today]
+    if paid.empty:
+        return {}
+
     y0 = pd.Timestamp(date.today().year, 1, 1)
     year_sum = float(paid.loc[paid["ex"] >= y0, "dps"].sum())
+
     by_year = {}
     for _, r in paid.iterrows():
         y = int(r["ex"].year)
@@ -154,16 +204,19 @@ def div_info(code, price):
             continue
         by_year.setdefault(str(y), []).append(
             {"ex": r["ex"].strftime("%Y-%m-%d"), "dps": round(float(r["dps"]), 4)})
+
     cur = by_year.get(str(date.today().year), [])
-    years = sorted(paid["rpt"].dt.year.dropna().astype(int).unique(), reverse=True)
+
+    ys = sorted(set(int(x) for x in paid["ex"].dt.year))
     n = 0
-    if len(years):
+    if ys:
         n = 1
-        for a, b in zip(years, years[1:]):
-            if a - b == 1:
+        for i in range(len(ys) - 1, 0, -1):
+            if ys[i] - ys[i - 1] == 1:
                 n += 1
             else:
                 break
+
     return {"dps_year": round(year_sum, 4),
             "div_year": date.today().year,
             "div_yield": round(year_sum / price * 100, 2) if price else None,
@@ -171,7 +224,7 @@ def div_info(code, price):
             "div_seq": len(cur),
             "div_by_year": by_year,
             "div_years": n,
-            "last_div_year": int(years[0]) if years else None}
+            "last_div_year": ys[-1] if ys else None}
 
 
 # ---------- 4. ROE（新浪，近 3 年年报平均） ----------
