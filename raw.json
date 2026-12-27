@@ -1,5 +1,5 @@
 {
- "fetched_at": "2026-12-27 01:07:14",
+ "fetched_at": "2026-12-27 01:36:52",
  "stocks": {
   "601919": {
    "code": "601919",
@@ -64,7 +64,7 @@
      }
     ]
    },
-   "div_years": 6,
+   "div_years": 5,
    "last_div_year": 2026,
    "roe3": 15.46,
    "roe_list": [
@@ -132,7 +132,7 @@
     ]
    },
    "div_years": 24,
-   "last_div_year": 2025,
+   "last_div_year": 2026,
    "roe3": 12.51,
    "roe_list": [
     13.62,
@@ -210,7 +210,7 @@
      }
     ]
    },
-   "div_years": 21,
+   "div_years": 20,
    "last_div_year": 2026,
    "roe3": 12.21,
    "roe_list": [
@@ -282,7 +282,7 @@
     ]
    },
    "div_years": 23,
-   "last_div_year": 2025,
+   "last_div_year": 2026,
    "roe3": 14.86,
    "roe_list": [
     13.53,
@@ -352,7 +352,7 @@
      }
     ]
    },
-   "div_years": 20,
+   "div_years": 19,
    "last_div_year": 2026,
    "roe3": 13.76,
    "roe_list": [
@@ -384,7 +384,7 @@
    "high": 43.248,
    "close": 30.83,
    "position": 31.5,
-   "dps_year": 1.2921,
+   "dps_year": 1.292,
    "div_year": 2026,
    "div_yield": 4.19,
    "div_count_year": 2,
@@ -510,7 +510,7 @@
      }
     ]
    },
-   "div_years": 20,
+   "div_years": 19,
    "last_div_year": 2026,
    "roe3": 10.64,
    "roe_list": [
@@ -586,7 +586,7 @@
     ]
    },
    "div_years": 26,
-   "last_div_year": 2025,
+   "last_div_year": 2026,
    "roe3": 23.92,
    "roe_list": [
     24.24,
@@ -656,7 +656,7 @@
      }
     ]
    },
-   "div_years": 14,
+   "div_years": 13,
    "last_div_year": 2026,
    "roe3": 19.39,
    "roe_list": [
@@ -731,7 +731,7 @@
      }
     ]
    },
-   "div_years": 11,
+   "div_years": 10,
    "last_div_year": 2026,
    "roe3": 9.39,
    "roe_list": [
@@ -763,11 +763,11 @@
    "high": 59.74,
    "close": 58.54,
    "position": 91.7,
-   "dps_year": 1.583,
+   "dps_year": 2.621,
    "div_year": 2026,
-   "div_yield": 2.7,
-   "div_count_year": 1,
-   "div_seq": 1,
+   "div_yield": 4.48,
+   "div_count_year": 2,
+   "div_seq": 2,
    "div_by_year": {
     "2023": [
      {
@@ -779,23 +779,35 @@
      {
       "ex": "2024-05-10",
       "dps": 2.077
+     },
+     {
+      "ex": "2024-11-25",
+      "dps": 1.213
      }
     ],
     "2025": [
      {
       "ex": "2025-04-30",
       "dps": 1.185
+     },
+     {
+      "ex": "2025-09-24",
+      "dps": 1.019
      }
     ],
     "2026": [
      {
       "ex": "2026-04-30",
       "dps": 1.583
+     },
+     {
+      "ex": "2026-09-24",
+      "dps": 1.038
      }
     ]
    },
-   "div_years": 27,
-   "last_div_year": 2025,
+   "div_years": 33,
+   "last_div_year": 2026,
    "roe3": 11.79,
    "roe_list": [
     10.27,

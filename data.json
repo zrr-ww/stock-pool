@@ -1,6 +1,6 @@
 {
  "as_of": "2026-12-27",
- "generated_at": "2026-12-27 01:07:14",
+ "generated_at": "2026-12-27 01:36:52",
  "stocks": [
   {
    "code": "601318",
@@ -63,7 +63,7 @@
      }
     ]
    },
-   "div_years": 21,
+   "div_years": 20,
    "last_div_year": 2026,
    "roe3": 12.21,
    "roe_list": [
@@ -148,7 +148,7 @@
     ]
    },
    "div_years": 24,
-   "last_div_year": 2025,
+   "last_div_year": 2026,
    "roe3": 12.51,
    "roe_list": [
     13.62,
@@ -240,7 +240,7 @@
      }
     ]
    },
-   "div_years": 11,
+   "div_years": 10,
    "last_div_year": 2026,
    "roe3": 9.39,
    "roe_list": [
@@ -336,7 +336,7 @@
      }
     ]
    },
-   "div_years": 6,
+   "div_years": 5,
    "last_div_year": 2026,
    "roe3": 15.46,
    "roe_list": [
@@ -387,7 +387,7 @@
    "date": "2026-12-27",
    "close": 30.83,
    "position": 31.5,
-   "dps_year": 1.2921,
+   "dps_year": 1.292,
    "div_year": 2026,
    "div_yield": 4.19,
    "div_count_year": 2,
@@ -525,7 +525,7 @@
      }
     ]
    },
-   "div_years": 14,
+   "div_years": 13,
    "last_div_year": 2026,
    "roe3": 19.39,
    "roe_list": [
@@ -622,7 +622,7 @@
      }
     ]
    },
-   "div_years": 20,
+   "div_years": 19,
    "last_div_year": 2026,
    "roe3": 10.64,
    "roe_list": [
@@ -657,6 +657,97 @@
     "central_soe",
     "cycle"
    ]
+  },
+  {
+   "code": "000538",
+   "errors": [],
+   "name": "云南白药",
+   "price": 58.54,
+   "pct": 1.49,
+   "turnover": 0.49,
+   "pe": 20.09,
+   "pb": 2.59,
+   "mktcap": 104451000000.0,
+   "float_cap": 104443000000.0,
+   "date": "2026-12-27",
+   "close": 58.54,
+   "position": 91.7,
+   "dps_year": 2.621,
+   "div_year": 2026,
+   "div_yield": 4.48,
+   "div_count_year": 2,
+   "div_seq": 2,
+   "div_by_year": {
+    "2023": [
+     {
+      "ex": "2023-05-19",
+      "dps": 1.52
+     }
+    ],
+    "2024": [
+     {
+      "ex": "2024-05-10",
+      "dps": 2.077
+     },
+     {
+      "ex": "2024-11-25",
+      "dps": 1.213
+     }
+    ],
+    "2025": [
+     {
+      "ex": "2025-04-30",
+      "dps": 1.185
+     },
+     {
+      "ex": "2025-09-24",
+      "dps": 1.019
+     }
+    ],
+    "2026": [
+     {
+      "ex": "2026-04-30",
+      "dps": 1.583
+     },
+     {
+      "ex": "2026-09-24",
+      "dps": 1.038
+     }
+    ]
+   },
+   "div_years": 33,
+   "last_div_year": 2026,
+   "roe3": 11.79,
+   "roe_list": [
+    10.27,
+    12.23,
+    12.87
+   ],
+   "gross_margin": 28.9411,
+   "net_margin": 12.6009,
+   "debt_ratio": 26.0207,
+   "ocf_ps": 2.5779,
+   "eps": 2.9087,
+   "np_growth": 8.8706,
+   "rev_growth": 2.8818,
+   "year_low": 45.252,
+   "year_high": 59.74,
+   "near": true,
+   "score": 34.2,
+   "payout": 90.1,
+   "ocf_cover": 0.98,
+   "pool": null,
+   "veto": [],
+   "ref_price": 52.42,
+   "ref_src": "DDM D2.621÷(8%−3%)",
+   "stars": 0,
+   "notes": [
+    "未过门槛：股息 4.48%（需 ≥ 4.5%）",
+    "现价还没到参考价 ¥52.42（DDM D2.621÷(8%−3%)），到达后可列入观察名单",
+    "毛利率 28.9411% · 净利率 12.6009% · 负债率 26.0207% · 分红率 90.1% · 现金流覆盖 0.98 倍 · 净利增速 8.8706%",
+    "软伤：分红率 90.1%；经营现金流只够分红 0.98 倍"
+   ],
+   "tags": []
   },
   {
    "code": "000895",
@@ -716,7 +807,7 @@
     ]
    },
    "div_years": 26,
-   "last_div_year": 2025,
+   "last_div_year": 2026,
    "roe3": 23.92,
    "roe_list": [
     24.24,
@@ -803,7 +894,7 @@
      }
     ]
    },
-   "div_years": 20,
+   "div_years": 19,
    "last_div_year": 2026,
    "roe3": 13.76,
    "roe_list": [
@@ -896,7 +987,7 @@
     ]
    },
    "div_years": 23,
-   "last_div_year": 2025,
+   "last_div_year": 2026,
    "roe3": 14.86,
    "roe_list": [
     13.53,
@@ -930,84 +1021,6 @@
     "central_soe",
     "ind:电力"
    ]
-  },
-  {
-   "code": "000538",
-   "errors": [],
-   "name": "云南白药",
-   "price": 58.54,
-   "pct": 1.49,
-   "turnover": 0.49,
-   "pe": 20.09,
-   "pb": 2.59,
-   "mktcap": 104451000000.0,
-   "float_cap": 104443000000.0,
-   "date": "2026-12-27",
-   "close": 58.54,
-   "position": 91.7,
-   "dps_year": 1.583,
-   "div_year": 2026,
-   "div_yield": 2.7,
-   "div_count_year": 1,
-   "div_seq": 1,
-   "div_by_year": {
-    "2023": [
-     {
-      "ex": "2023-05-19",
-      "dps": 1.52
-     }
-    ],
-    "2024": [
-     {
-      "ex": "2024-05-10",
-      "dps": 2.077
-     }
-    ],
-    "2025": [
-     {
-      "ex": "2025-04-30",
-      "dps": 1.185
-     }
-    ],
-    "2026": [
-     {
-      "ex": "2026-04-30",
-      "dps": 1.583
-     }
-    ]
-   },
-   "div_years": 27,
-   "last_div_year": 2025,
-   "roe3": 11.79,
-   "roe_list": [
-    10.27,
-    12.23,
-    12.87
-   ],
-   "gross_margin": 28.9411,
-   "net_margin": 12.6009,
-   "debt_ratio": 26.0207,
-   "ocf_ps": 2.5779,
-   "eps": 2.9087,
-   "np_growth": 8.8706,
-   "rev_growth": 2.8818,
-   "year_low": 45.252,
-   "year_high": 59.74,
-   "near": true,
-   "score": 19.0,
-   "payout": 54.4,
-   "ocf_cover": 1.63,
-   "pool": null,
-   "veto": [],
-   "ref_price": 31.66,
-   "ref_src": "DDM D1.583÷(8%−3%)",
-   "stars": 0,
-   "notes": [
-    "未过门槛：股息 2.7%（需 ≥ 4.5%）",
-    "离参考价 ¥31.66 还远，先放着",
-    "毛利率 28.9411% · 净利率 12.6009% · 负债率 26.0207% · 分红率 54.4% · 现金流覆盖 1.63 倍 · 净利增速 8.8706%"
-   ],
-   "tags": []
   }
  ],
  "etfs": [
