@@ -166,7 +166,7 @@ td.r{background:#fdecec;color:#c0392b}
   <p><b>★</b> 达标 ｜ <b>☆</b> 未达标</p>
 
   <h3>⑧ ETF</h3>
-  <p>D = 指数每股分红（当前用 指数股息率 × 现价，指数股息率暂为人工配置约值，需复核）</p>
+  <p>指数股息率接口暂不提供，当前按基金实际分红滚动 12 个月暂代（仅过渡，未来有指数口径再切回）；基金实际分红原本只记账。</p>
   <p>参考价 = D ÷ 目标股息率（A股红利 5% ｜ 港股通 8%）</p>
   <p>三档买点 = 250 日区间 60% / 40% / 20% 分位</p>
   <p>卖出：指数股息率 &lt; 4% 减 1/3，&lt; 3.5% 清仓；港股通 ETF 溢价 ≤ 1% 才买</p>
@@ -181,6 +181,7 @@ td.r{background:#fdecec;color:#c0392b}
   <p>股息率 = 滚动 12 个月已实施 ÷ 现价（TTM）｜ 位置 = 250 交易日 ｜ ROE = 近 3 年年报平均</p>
   <p>持仓「年度分红测算」= 最近完整年度已实施每股分红 × 股数（特别分红按 3 年规则计入）</p>
   <p>数据日期后自动更新；数据源：同花顺金融数据 API（fuyao.aicubes.cn）</p>
+  <p>特例观察：TTM 与最近完整年度差异大、且长期分红/ROE 达标的股票（如双汇），会单列在「特例观察」，不计入达标；也可在 <code>tags.json</code> 加 <code>watch</code> 手工钉住。</p>
 </div>
 
 <div class="tabbody" id="tab-pool" hidden>
@@ -263,10 +264,11 @@ function divBlock(s){
   return h;
 }
 
-function card(s, cls){
+function card(s, cls, badgeText){
   var stn = (s.stars == null ? 0 : s.stars);
   var stars = "★".repeat(stn) + "☆".repeat(3 - stn);
-  var badge = cls === "ok" ? '<span class="badge ok">入池</span>'
+  var badge = badgeText ? '<span class="badge near">' + badgeText + '</span>'
+            : cls === "ok" ? '<span class="badge ok">入池</span>'
             : cls === "near" ? '<span class="badge near">差 1 项</span>'
             : '<span class="badge no">未达标</span>';
   var ncls = cls === "near" ? "note warn" : (cls === "no" ? "note bad" : "note");
@@ -295,7 +297,7 @@ function etfCard(e){
     '<div class="top"><div><span class="name">' + (e.name || "") + '</span><span class="code">' + e.code + '</span></div>' +
     '<div><span class="px">¥' + f(e.price) + '</span></div></div>' +
     '<div class="kv">' +
-      tile("指数股息率", f(e.div_yield) + "%", c3(e.div_yield, function(v){return v>=5;}, function(v){return v>=4.2;})) +
+      tile(e.index_yield != null ? "指数股息率" : "股息率(TTM)", f(e.div_yield) + "%", c3(e.div_yield, function(v){return v>=5;}, function(v){return v>=4.2;})) +
       tile("位置", f(e.position, 0) + "%", c3(e.position, function(v){return v<=40;}, function(v){return v<=60;})) +
       tile("规模(亿)", f((e.fund_scale || e.mktcap || 0) / 1e8, 0), "") +
       tile("参考价", e.ref_price == null ? "—" : "¥" + f(e.ref_price, 3), rc) +
@@ -310,11 +312,13 @@ function sec(title, sub, arr, fn){
 
 var stocks = D.stocks || [];
 var pools  = stocks.filter(function(s){ return s.pool; });
-var near   = stocks.filter(function(s){ return !s.pool && s.near; });
-var rest   = stocks.filter(function(s){ return !s.pool && !s.near; });
+var watch  = stocks.filter(function(s){ return !s.pool && s.watch_special; });
+var near   = stocks.filter(function(s){ return !s.pool && s.near && !s.watch_special; });
+var rest   = stocks.filter(function(s){ return !s.pool && !s.near && !s.watch_special; });
 
 document.getElementById("col-stocks").innerHTML =
   sec("◆ 达标 · 可买清单", "股息率≥4.5 · 连分≥5年 · ROE≥10", pools, function(s){ return card(s, "ok"); }) +
+  sec("◎ 特例观察", "人工/分红节奏待核 · 不计入达标", watch, function(s){ return card(s, "near", "特例观察"); }) +
   sec("◐ 差一点 · 等达标", "只差一项", near, function(s){ return card(s, "near"); }) +
   sec("◇ 观察中", "未过门槛", rest, function(s){ return card(s, "no"); });
 

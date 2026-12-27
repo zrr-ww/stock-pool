@@ -103,14 +103,18 @@ def _consecutive_years(annual):
     return n
 
 
-def _cycle_avg_dps(annual, today, cfg):
+def _cycle_avg_dps(annual, today, cfg, first_year=None):
     max_years = int(cfg.get("max_years", 10))
     min_years = int(cfg.get("min_years", 5))
-    years = [today.year - i for i in range(0, max_years)]
-    vals = [annual.get(y) for y in years if annual.get(y)]
-    if len(vals) < min_years:
-        return None, len(vals)
-    return round(sum(vals) / len(vals), 4), len(vals)
+    if first_year is None:
+        first_year = min(annual) if annual else today.year
+    # 5–10 年窗口内，没有分红的年份也计入平均（按 0 计），避免只挑高分年份。
+    start = max(today.year - (max_years - 1), int(first_year))
+    years = list(range(start, today.year + 1))
+    if len(years) < min_years:
+        return None, len(years)
+    vals = [annual.get(y, 0.0) for y in years]
+    return round(sum(vals) / len(years), 4), len(years)
 
 
 def gate_checks(s, tag, today):
@@ -359,7 +363,9 @@ def main():
     for code, d in RAW["stocks"].items():
         s = dict(d)
         tag = TAGS.get(code, [])
-        events = list(s.get("div_events") or [])
+        all_events = list(s.get("div_events") or [])
+        events = list(all_events)
+        first_year = min([int(e["ex"][:4]) for e in all_events if e.get("ex")], default=None)
         if events:
             kept, dropped = _eligible_events(code, events)
             s["special_excluded"] = dropped
@@ -398,11 +404,15 @@ def main():
         s["div_year"] = today.year
 
         if is_cycle(tag):
-            avg, n = _cycle_avg_dps(annual, today, RULES.get("cycle", {}))
+            avg, n = _cycle_avg_dps(annual, today, RULES.get("cycle", {}), first_year)
             s["dps_avg"] = avg
             s["cycle_years"] = n
             s["dps_used"] = avg
             s["yield_basis"] = "5–10 年平均 D（%d 年）" % n if avg is not None else "历史不足 5 年"
+            avg5, n5 = _cycle_avg_dps(annual, today, {"max_years": 5, "min_years": 5}, first_year)
+            s["dps_avg_5y"] = avg5
+            r_cycle = RULES.get("ref_price", {}).get("R", 0.08) - RULES.get("ref_price", {}).get("g_cycle", 0.0)
+            s["ref_price_5y"] = round(avg5 / r_cycle, 2) if (avg5 and r_cycle > 0) else None
         else:
             s["dps_used"] = ttm
             s["yield_basis"] = "滚动 12 个月 TTM"
@@ -424,6 +434,20 @@ def main():
 
         ref, src, g_used = ref_price_of(s, tag)
         s["ref_price"], s["ref_src"], s["g_used"] = ref, src, g_used
+        last_full_dps = s.get("dps_last_full") or 0
+        ttm_dps = s.get("dps_ttm") or 0
+        r_cfg = RULES.get("ref_price", {})
+        s["yield_last_full"] = round(last_full_dps / price * 100, 2) if (price and last_full_dps) else None
+        s["ref_last_full"] = round(
+            last_full_dps / (r_cfg.get("R", 0.08) - r_cfg.get("g_default", 0.03)), 2
+        ) if last_full_dps else None
+        watch_tag = any(str(t).startswith("watch") for t in (tag or []))
+        auto_watch = bool(
+            not is_cycle(tag) and last_full_dps > 0 and ttm_dps < last_full_dps * 0.75
+            and (s.get("div_years") or 0) >= 5 and (s.get("roe3") or 0) >= 10
+        )
+        s["watch_special"] = bool(watch_tag or auto_watch)
+        s["watch_reason"] = "人工标记" if watch_tag else ("分红节奏待核" if auto_watch else None)
         if ref and price:
             s["at_ref"] = price <= ref
         else:
@@ -461,6 +485,14 @@ def main():
         if s.get("div_cut"):
             notes.append("最近完整年度分红 %s 低于上年 %s" % (
                 s.get("dps_last_full"), s.get("dps_prev_full")))
+        if s.get("watch_special"):
+            notes.append(
+                "特例观察（%s）：TTM D=%s；最近完整年度 D=%s，按完整年度股息率 %s%%、辅助参考价 ¥%s（非 v5 门槛口径）" % (
+                    s.get("watch_reason"), s.get("dps_ttm"), s.get("dps_last_full"),
+                    s.get("yield_last_full"), s.get("ref_last_full")))
+        if is_cycle(tag) and s.get("ref_price_5y") is not None and (s.get("cycle_years") or 0) > 5:
+            notes.append("辅助：5 年均 D=%s → 参考价 ¥%s（当前页面主口径为 %s 年）" % (
+                s.get("dps_avg_5y"), s.get("ref_price_5y"), s.get("cycle_years")))
 
         if ref and price:
             if price <= ref:
@@ -525,7 +557,7 @@ def main():
         else:
             e["index_yield"] = None
             e["dps_index"] = None
-            e["yield_basis"] = "基金实际分红（指数股息率待补）"
+            e["yield_basis"] = "基金实际分红滚动 12 个月（指数股息率接口不提供，暂代）"
         #
         d_yield = index_yield if index_yield is not None else (e.get("fund_div_yield") or 0)
         e["div_yield"] = round(d_yield, 2) if d_yield is not None else None
