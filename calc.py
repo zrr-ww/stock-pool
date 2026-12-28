@@ -286,21 +286,39 @@ def next_div_date(cur):
     return min(cand) if cand else None
 
 
+def _cash_dps(events, start, year=None):
+    """每股已实施分红合计（真实现金口径，含特别分红）。
+    start：建仓日（含）之后除息的才算；year：限定除息日所在日历年。"""
+    total = 0.0
+    for x in events:
+        ex = x.get("ex") or ""
+        if len(ex) < 10:
+            continue
+        if year is not None and int(ex[:4]) != year:
+            continue
+        if start is not None and ex < start.isoformat():
+            continue
+        total += float(x.get("dps") or 0)
+    return total
+
+
 def build_holdings(stocks, etfs):
     idx = {}
     for x in stocks + etfs:
         idx[x["code"]] = x
     agg = {}
     for h in read_holdings():
-        a = agg.setdefault(h["code"], {"code": h["code"], "shares": 0.0, "cost_mv": 0.0, "start": None})
+        a = agg.setdefault(h["code"], {"code": h["code"], "shares": 0.0, "cost_mv": 0.0, "start": None, "lots": []})
         a["shares"] += h["shares"]
         a["cost_mv"] += h["shares"] * (h["cost"] or 0)
+        a["lots"].append(h)
         if h.get("start") and (a["start"] is None or h["start"] < a["start"]):
             a["start"] = h["start"]
     for a in agg.values():
         a["cost"] = round(a["cost_mv"] / a["shares"], 4) if a["shares"] else 0.0
 
     res = []
+    y0 = date.today().year
     for h in agg.values():
         b = idx.get(h["code"])
         row = {"code": h["code"], "shares": h["shares"], "cost": h["cost"]}
@@ -310,33 +328,32 @@ def build_holdings(stocks, etfs):
             continue
         price = b.get("price") or 0
         cost = h["cost"] if (h["cost"] and h["cost"] > 0) else price
-        by = b.get("div_by_year") or {}
-        y0 = date.today().year
-        cur = by.get(str(y0)) or []
-        last_full_year = y0 - 1
-        dps_ref = b.get("dps_last_full")
-        if dps_ref is None:
-            dps_ref = round(sum(x["dps"] for x in (by.get(str(last_full_year)) or [])), 4)
-        dps_year = b.get("dps_year_cur")
-        if dps_year is None:
-            dps_year = round(sum(x["dps"] for x in cur), 4)
-        nd = next_div_date(cur)
+        # 实际到账：按每笔买入的建仓日逐笔过滤（加仓部分不算早期分红）
+        events = b.get("div_events") or b.get("fund_dividends") or []
+        got_cash, rec_cash = 0.0, 0.0
+        for lot in h["lots"]:
+            st = lot.get("start")
+            got_cash += _cash_dps(events, st, None if st else y0) * lot["shares"]
+            rec_cash += _cash_dps(events, st, y0) * lot["shares"]
+        got_sum = round(got_cash, 2)
+        received = round(rec_cash, 2)
+        days_out = max((date.today() - h["start"]).days, 1) if h.get("start") else 365
+        start_s = h["start"].isoformat() if h.get("start") else None
 
-        if h.get("start"):
-            st = h["start"]
-            days = max((date.today() - st).days, 1)
-            got_ps = 0.0
-            for items in by.values():
-                for x in items:
-                    if st.isoformat() <= x["ex"] <= date.today().isoformat():
-                        got_ps += x["dps"]
-            got_sum = round(got_ps * h["shares"], 2)
-            start_s, days_out = st.isoformat(), days
+        # 年度分红测算：ETF 用滚动 12 个月基金分红（月度分红基金按完整日历年会失真）；
+        # 个股仍按最近完整财年已实施分红（v5 口径）
+        if b.get("fund_ttm_dps") is not None:
+            dps_ref = b.get("fund_ttm_dps")
+            annual_basis = "滚动 12 个月基金分红"
         else:
-            got_sum = round(dps_year * h["shares"], 2)
-            start_s, days_out = None, 365
+            dps_ref = b.get("dps_last_full")
+            if dps_ref is None:
+                by = b.get("div_by_year") or {}
+                dps_ref = round(sum(x["dps"] for x in (by.get(str(y0 - 1)) or [])), 4)
+            annual_basis = "最近完整财年已实施分红"
+        nd = next_div_date((b.get("div_by_year") or {}).get(str(y0)) or [])
 
-        annual = round(dps_ref * h["shares"], 2)
+        annual = round((dps_ref or 0) * h["shares"], 2)
         row.update({
             "name": b.get("name"), "price": price,
             "div_yield": b.get("div_yield"),
@@ -344,9 +361,10 @@ def build_holdings(stocks, etfs):
             "cost_mv": round(cost * h["shares"], 2),
             "pnl": round((price - cost) * h["shares"], 2),
             "pnl_pct": round((price - cost) / cost * 100, 2) if cost else None,
-            "received": round(dps_year * h["shares"], 2),
+            "received": received,
             "got": got_sum, "days": days_out, "start": start_s,
             "dps_ref": dps_ref, "annual_div": annual,
+            "annual_basis": annual_basis,
             "yield_on_cost": round(annual / (cost * h["shares"]) * 100, 2) if cost and h["shares"] else None,
             "next_date": (("约" + str(nd.month) + "月") if nd else None),
             "next_iso": nd.isoformat() if nd else None,
@@ -546,11 +564,16 @@ def main():
         e = dict(d)
         cfg = (ef.get("targets", {}) or {}).get(code, {})
         ty = cfg.get("target_yield") or ef.get("target_yield", 0.05)
+        e["target_yield"] = ty
         fund_events = e.get("fund_dividends") or []
         fund_ttm = _ttm_dps(fund_events, today)
         e["fund_ttm_dps"] = fund_ttm
         e["div_year"] = today.year
-        e["dps_year_cur"] = round(_annual_totals(fund_events).get(today.year, 0), 4)
+        # 基金分红没有报告期概念，按除息日所在日历年归集（与页面“本年度已实施”一致）
+        e["dps_year_cur"] = round(sum(
+            float(x.get("dps") or 0) for x in fund_events
+            if (x.get("ex") or "")[:4] == str(today.year)
+        ), 4)
         e["fund_div_yield"] = round(fund_ttm / e["price"] * 100, 2) if (e.get("price") and fund_ttm) else None
         index_yield = cfg.get("index_dividend_yield")
         if index_yield is not None:

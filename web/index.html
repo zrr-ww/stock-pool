@@ -66,6 +66,7 @@ td.r{background:#fdecec;color:#c0392b}
  font-family:ui-monospace,Menlo,Consolas,monospace;line-height:1.55;margin-top:6px}
 .btn{border:0;background:#6c5ce7;color:#fff;padding:8px 14px;border-radius:8px;font-size:13px}
 .btn.big{width:100%;padding:12px;font-size:15px;margin-top:6px}
+.btn:disabled{opacity:.45}
 .row{display:flex;gap:8px;align-items:center;margin-top:8px}
 /* ---- 持仓卡 ---- */
 .hcard{background:#fff;border-radius:18px;padding:16px;margin-bottom:14px;box-shadow:0 2px 8px rgba(90,70,40,.10)}
@@ -165,7 +166,7 @@ td.r{background:#fdecec;color:#c0392b}
   <p>参考价 = D ÷ 目标股息率（A股红利 5% ｜ 港股通 8%）</p>
   <p>三档买点 = 250 日区间 60% / 40% / 20% 分位</p>
   <p>卖出：指数股息率 &lt; 4% 减 1/3，&lt; 3.5% 清仓；港股通 ETF 溢价 ≤ 1% 才买</p>
-  <p>基金实际分红只记账，不用于计算指数股息率。</p>
+  <p>指数口径接口可用后切回指数股息率；基金实际分红同时用于持仓到账记账。</p>
 
   <h3>⑨ 仓位 / 资金</h3>
   <p>目标：主力红利 ETF 40% ｜ 红利个股 15%×2（每行业 1 只）｜ 港股通 ETF 10% ｜ 成长 ETF 10% ｜ 现金 10%</p>
@@ -180,12 +181,13 @@ td.r{background:#fdecec;color:#c0392b}
 </div>
 
 <div class="tabbody" id="tab-pool" hidden>
-  <div class="tip">在这里改名单/持仓，保存后 GitHub 自动重跑，1~2 分钟后刷新本页即可。<br>需要一次 GitHub Token（只存在你这台设备的浏览器里）。</div>
+  <div class="tip">在这里改名单/持仓，保存后 GitHub 自动重跑，更新完成本页会自动刷新。<br>需要一次 GitHub Token（只存在你这台设备的浏览器里）。<br>⚠ 仓库公开：持仓/成本任何人可见；Token 别在共用设备上填。</div>
   <div class="card">
     <div class="note">GitHub Token（填一次就记住）</div>
     <input id="pat" class="inp" type="password" placeholder="ghp_...">
     <div class="row">
       <button class="btn" id="savePat">保存 Token</button>
+      <button class="btn" id="reloadPool">重新读取</button>
       <span class="note" id="patState"></span>
     </div>
   </div>
@@ -201,7 +203,11 @@ td.r{background:#fdecec;color:#c0392b}
     <div class="note">我的持仓（一行一只：代码 股数 成本价；成本填 0 用现价）</div>
     <textarea id="holdText" class="ta" rows="6"></textarea>
   </div>
-  <button class="btn big" id="savePool">保存并更新</button>
+  <div class="card">
+    <div class="note">总资产（元；每月发工资后记得 +4000，权重/现金占比按它算）</div>
+    <input id="totalAssets" class="inp" type="number" inputmode="decimal" placeholder="31582">
+  </div>
+  <button class="btn big" id="savePool" disabled>保存并更新</button>
   <div class="note" id="poolMsg"></div>
 </div>
 
@@ -210,7 +216,7 @@ td.r{background:#fdecec;color:#c0392b}
 </div>
 </div>
 
-<script>document.write('<script src="data.js?t=' + Date.now() + '"><\/script>');</script>
+<script>document.write('<script src="data.js?t=' + Date.now() + '" onerror="window.__DATA_ERR__=1"><\/script>');</script>
 <script>
 var D = window.__DATA__ || {stocks:[], etfs:[], holdings:[], as_of:""};
 var GH = {owner: "zrr-ww", repo: "stock-pool", branch: "main"};
@@ -227,6 +233,9 @@ function tile(label, val, cls){
 document.getElementById("sub").textContent =
   "数据日期 " + (D.as_of || "—") + " · 数据源 " + (D.source || "同花顺金融数据 API") +
   " · " + D.stocks.length + " 只股票 + " + D.etfs.length + " 只 ETF";
+if(!window.__DATA__){
+  document.getElementById("sub").textContent = "⚠ 数据加载失败，请刷新重试";
+}
 
 function divBlock(s){
   var b = s.div_by_year;
@@ -273,7 +282,7 @@ function divBlock(s){
 
 function card(s, cls, badgeText){
   var stn = (s.stars == null ? 0 : s.stars);
-  var stars = "★".repeat(stn) + "☆".repeat(3 - stn);
+  var stars = stn > 0 ? "★".repeat(stn) : "☆";
   var badge = badgeText ? '<span class="badge near">' + badgeText + '</span>'
             : cls === "ok" ? '<span class="badge ok">入池</span>'
             : cls === "near" ? '<span class="badge near">差 1 项</span>'
@@ -299,14 +308,15 @@ function card(s, cls, badgeText){
 
 function etfCard(e){
   var ns = (e.notes || []).map(function(n){ return '<div class="note">· ' + n + '</div>'; }).join("");
-  var rc = (e.ref_price == null) ? "" : (e.price <= e.ref_price ? "ok" : "no");
-  return '<div class="card ok">' +
+  var tgt = (e.target_yield != null ? e.target_yield : 0.05) * 100;
+  var rc = (e.ref_price == null) ? "near" : (e.price <= e.ref_price ? "ok" : "no");
+  return '<div class="card ' + rc + '">' +
     '<div class="top"><div><span class="name">' + (e.name || "") + '</span><span class="code">' + e.code + '</span></div>' +
     '<div><span class="px">¥' + f(e.price) + '</span></div></div>' +
     '<div class="kv">' +
-      tile(e.index_yield != null ? "指数股息率" : "股息率(TTM)", f(e.div_yield) + "%", c3(e.div_yield, function(v){return v>=5;}, function(v){return v>=4.2;})) +
+      tile(e.index_yield != null ? "指数股息率" : "股息率(TTM)", f(e.div_yield) + "%", c3(e.div_yield, function(v){return v>=tgt;}, function(v){return v>=tgt*0.85;})) +
       tile("位置", f(e.position, 0) + "%", c3(e.position, function(v){return v<=40;}, function(v){return v<=60;})) +
-      tile("规模(亿)", f((e.fund_scale || e.mktcap || 0) / 1e8, 0), "") +
+      tile("规模(亿)", (e.fund_scale == null && e.mktcap == null) ? "—" : f((e.fund_scale != null ? e.fund_scale : e.mktcap) / 1e8, 0), "") +
       tile("参考价", e.ref_price == null ? "—" : "¥" + f(e.ref_price, 3), rc) +
     '</div>' + ns + divBlock(e) + '</div>';
 }
@@ -346,7 +356,7 @@ function hcard(h){
       '<div class="hmeta">计划 ' + h.target + '% ｜ 当前 ' + f(h.weight, 1) + '%' +
       (h.weight_diff == null ? "" : '（' + (h.weight_diff > 0 ? '超配 +' : '低配 ') + f(h.weight_diff, 1) + '%）') + '</div>') +
     '<div class="hdark">' +
-      '<div class="hrow"><span class="hlab">年度分红测算</span><span class="hsub">基于最近完整财年已实施分红</span></div>' +
+      '<div class="hrow"><span class="hlab">年度分红测算</span><span class="hsub">基于' + (h.annual_basis || "最近完整财年已实施分红") + '</span></div>' +
       '<div class="hbig">¥' + f(h.annual_div, 2) + '</div>' +
       '<div class="hgrid">' +
         '<div><span>建仓以来已收</span><b class="gold">¥' + f(h.got, 2) + '</b></div>' +
@@ -384,11 +394,32 @@ function hcard(h){
       '<div class="hrow"><span class="hlab">年度分红测算</span><span class="hsub">基于 ' + hs.length + ' 只持仓</span></div>' +
       '<div class="hbig">¥' + f(ann, 2) + '</div>' +
       '<div class="hmeta">市值 ¥' + f(mv, 0) + ' · 成本 ¥' + f(cmv, 0) + ' · 浮盈 ' + (mv - cmv >= 0 ? '+' : '') + '¥' + f(mv - cmv, 0) + '（' + f(cmv ? (mv - cmv) / cmv * 100 : 0) + '%）</div>' +
-      '<div class="hmeta">今年已收 ¥' + f(rec, 2) + ' · 综合息率 ' + f(cmv ? ann / cmv * 100 : 0) + '%</div>' +
+      '<div class="hmeta">今年已收 ¥' + f(rec, 2) + '（按建仓日起算） · 综合息率 ' + f(cmv ? ann / cmv * 100 : 0) + '%</div>' +
       (D.total_assets ? '<div class="hmeta">总资产 ¥' + f(D.total_assets, 0) + ' · 现金 ¥' + f(D.cash || 0, 0) + '（' + f((D.cash || 0) / D.total_assets * 100) + '%）</div>' : '') +
     '</div>' + hs.map(hcard).join("");
 })();
 
+function b64(text){
+  var bytes = new TextEncoder().encode(text);
+  var bin = "";
+  for(var i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+  return btoa(bin);
+}
+function waitUpdate(msgEl){
+  var base = D.generated_at || "";
+  var tries = 0;
+  var timer = setInterval(function(){
+    if(++tries > 24){ clearInterval(timer); msgEl.textContent += "（等待超时，请手动刷新）"; return; }
+    fetch("data.js?t=" + Date.now()).then(function(r){ return r.text(); }).then(function(t){
+      var m = t.match(/"generated_at":\s*"([^"]+)"/);
+      if(m && m[1] && m[1] !== base){
+        clearInterval(timer);
+        msgEl.textContent = "数据已更新，正在刷新…";
+        setTimeout(function(){ location.reload(); }, 800);
+      }
+    }).catch(function(){});
+  }, 15000);
+}
 function ghHeaders(){
   return {"Authorization": "Bearer " + (localStorage.getItem("ghpat") || ""),
           "Accept": "application/vnd.github+json", "Content-Type": "application/json"};
@@ -396,27 +427,38 @@ function ghHeaders(){
 function ghGet(path){
   return fetch("https://api.github.com/repos/" + GH.owner + "/" + GH.repo + "/contents/" + path +
                "?ref=" + GH.branch, {headers: ghHeaders()}).then(function(r){
+    if(r.status === 404) return {text: ""};
     if(!r.ok) throw new Error("读取 " + path + " 失败：" + r.status);
-    return r.json();
-  }).then(function(j){
-    var bin = atob(j.content.replace(/\n/g, ""));
-    var arr = Uint8Array.from(bin, function(c){ return c.charCodeAt(0); });
-    return {text: new TextDecoder().decode(arr)};
+    return r.json().then(function(j){
+      var bin = atob(j.content.replace(/\n/g, ""));
+      var arr = Uint8Array.from(bin, function(c){ return c.charCodeAt(0); });
+      return {text: new TextDecoder().decode(arr)};
+    });
   });
 }
-function ghGetSafe(path){
-  return ghGet(path).catch(function(){ return {text: ""}; });
+var poolLoaded = false, rulesObj = null;
+function setSaveEnabled(on){
+  poolLoaded = on;
+  document.getElementById("savePool").disabled = !on;
 }
 function loadPool(){
   var msg = document.getElementById("poolMsg");
+  setSaveEnabled(false);
   if(!localStorage.getItem("ghpat")){ msg.textContent = "先填上面的 Token"; return; }
   msg.textContent = "读取名单…";
-  Promise.all([ghGetSafe("pool.txt"), ghGetSafe("etf.txt"), ghGetSafe("holdings.txt")]).then(function(a){
+  Promise.all([ghGet("pool.txt"), ghGet("etf.txt"), ghGet("holdings.txt"), ghGet("rules.json")]).then(function(a){
     document.getElementById("poolText").value = a[0].text;
     document.getElementById("etfText").value = a[1].text;
     document.getElementById("holdText").value = a[2].text;
+    rulesObj = null;
+    try { rulesObj = JSON.parse(a[3].text); } catch(e){}
+    document.getElementById("totalAssets").value =
+      (rulesObj && rulesObj.total_assets != null) ? rulesObj.total_assets : "";
+    setSaveEnabled(true);
     msg.textContent = "已读取当前名单";
-  }).catch(function(e){ msg.textContent = e.message; });
+  }).catch(function(e){
+    msg.textContent = "读取失败：" + e.message + "（未读取成功前禁止保存，防止清空名单）";
+  });
 }
 document.getElementById("savePat").onclick = function(){
   var t = document.getElementById("pat").value.trim();
@@ -425,29 +467,43 @@ document.getElementById("savePat").onclick = function(){
   document.getElementById("patState").textContent = "已记住";
   loadPool();
 };
+document.getElementById("reloadPool").onclick = loadPool;
 
 document.getElementById("savePool").onclick = async function(){
   var msg = document.getElementById("poolMsg");
+  if(!poolLoaded){ msg.textContent = "名单尚未读取成功，先点「重新读取」"; return; }
+  var p = document.getElementById("poolText").value.trim() + "\n";
+  var e = document.getElementById("etfText").value.trim() + "\n";
+  var hd = document.getElementById("holdText").value.trim() + "\n";
+  if(!p.trim() && !e.trim() && !hd.trim()){
+    msg.textContent = "三个名单都是空的，已阻止保存（防误清空）"; return;
+  }
+  var ta = document.getElementById("totalAssets").value.trim();
+  var rulesNew = null;
+  if(rulesObj && ta !== "" && Number(ta) !== rulesObj.total_assets){
+    if(isNaN(Number(ta)) || Number(ta) < 0){ msg.textContent = "总资产要填非负数字"; return; }
+    rulesNew = JSON.parse(JSON.stringify(rulesObj));
+    rulesNew.total_assets = Number(ta);
+  }
   msg.textContent = "保存中…";
   try {
     var h = ghHeaders();
     var base = "https://api.github.com/repos/" + GH.owner + "/" + GH.repo;
-    var p = document.getElementById("poolText").value.trim() + "\n";
-    var e = document.getElementById("etfText").value.trim() + "\n";
-    var hd = document.getElementById("holdText").value.trim() + "\n";
     var ref = await (await fetch(base + "/git/ref/heads/" + GH.branch, {headers: h})).json();
     var head = ref.object.sha;
     var cm = await (await fetch(base + "/git/commits/" + head, {headers: h})).json();
+    var items = [
+      {path: "pool.txt", mode: "100644", type: "blob", content: p},
+      {path: "etf.txt", mode: "100644", type: "blob", content: e},
+      {path: "holdings.txt", mode: "100644", type: "blob", content: hd}
+    ];
+    if(rulesNew){
+      items.push({path: "rules.json", mode: "100644", type: "blob",
+                  content: JSON.stringify(rulesNew, null, 2) + "\n"});
+    }
     var tree = await (await fetch(base + "/git/trees", {
       method: "POST", headers: h,
-      body: JSON.stringify({
-        base_tree: cm.tree.sha,
-        tree: [
-          {path: "pool.txt", mode: "100644", type: "blob", content: p},
-          {path: "etf.txt", mode: "100644", type: "blob", content: e},
-          {path: "holdings.txt", mode: "100644", type: "blob", content: hd}
-        ]
-      })
+      body: JSON.stringify({base_tree: cm.tree.sha, tree: items})
     })).json();
     if(!tree.sha) throw new Error("建 tree 失败：" + (tree.message || ""));
     var commit = await (await fetch(base + "/git/commits", {
@@ -460,29 +516,37 @@ document.getElementById("savePool").onclick = async function(){
       body: JSON.stringify({sha: commit.sha, force: false})
     });
     if(!r.ok) throw new Error("更新分支失败：" + r.status);
-    msg.textContent = "已保存（单次提交），GitHub 正在重跑，1~2 分钟后刷新本页";
+    msg.textContent = "已保存，GitHub 重跑中，更新完成会自动刷新…";
+    waitUpdate(msg);
   } catch(err) {
     msg.textContent = "失败：" + err.message;
   }
 };
 
+function showTab(t){
+  document.querySelectorAll(".tabs button").forEach(function(x){
+    x.classList.toggle("on", x.dataset.t === t);
+  });
+  ["list", "hold", "rule", "pool"].forEach(function(k){
+    document.getElementById("tab-" + k).hidden = (k !== t);
+  });
+  if(t === "pool") loadPool();
+}
 document.querySelectorAll(".tabs button").forEach(function(b){
   b.onclick = function(){
-    document.querySelectorAll(".tabs button").forEach(function(x){ x.classList.remove("on"); });
-    b.classList.add("on");
-    ["list", "hold", "rule", "pool"].forEach(function(t){
-      document.getElementById("tab-" + t).hidden = (t !== b.dataset.t);
-    });
-    if(b.dataset.t === "pool") loadPool();
+    localStorage.setItem("tab", b.dataset.t);
+    showTab(b.dataset.t);
   };
 });
+showTab(localStorage.getItem("tab") || "list");
 window.addBuy = async function(){
   var msg = document.getElementById("buyMsg");
   var code = (document.getElementById("buyCode").value || "").trim();
   var qty = (document.getElementById("buyQty").value || "").trim();
   var px = (document.getElementById("buyPrice").value || "").trim();
   if(!/^\d{6}$/.test(code)){ msg.textContent = "代码要 6 位数字"; return; }
-  if(!qty){ msg.textContent = "填股数"; return; }
+  if(!/^\d+$/.test(qty) || Number(qty) <= 0){ msg.textContent = "股数要是正整数"; return; }
+  if(px && (isNaN(Number(px)) || Number(px) <= 0)){ msg.textContent = "价格要填正数（留空=用现价）"; return; }
   if(!(localStorage.getItem("ghpat") || "")){ msg.textContent = "先到「名单」页填 Token"; return; }
   msg.textContent = "提交中…";
   try {
@@ -504,7 +568,8 @@ window.addBuy = async function(){
     if(sha) body.sha = sha;
     var put = await fetch(api, {method: "PUT", headers: h, body: JSON.stringify(body)});
     if(!put.ok) throw new Error("写入失败 " + put.status);
-    msg.textContent = "已记下 ✓ 1~2 分钟后刷新本页";
+    msg.textContent = "已记下 ✓ GitHub 重跑中，更新完成会自动刷新…";
+    waitUpdate(msg);
     document.getElementById("buyCode").value = "";
     document.getElementById("buyQty").value = "";
     document.getElementById("buyPrice").value = "";

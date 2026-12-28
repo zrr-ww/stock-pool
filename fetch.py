@@ -304,7 +304,7 @@ def get_stock_histories(codes, days=450):
 # ---------- 3. 分红事件 ----------
 def get_dividends(code):
     ck = "div_" + code
-    cached = cache_get(ck, 3)
+    cached = cache_get(ck, 1)
     if isinstance(cached, list):
         return cached
     data = api_get(
@@ -508,7 +508,7 @@ def get_etf_data(codes):
             row["errors"].append("profile:%s" % e)
         # 基金分红（只记账 + 缺指数股息率时兜底展示）
         try:
-            events = cache_get("fund_div_" + code, 7)
+            events = cache_get("fund_div_" + code, 1)
             if not isinstance(events, list):
                 div = api_get("/api/fund/corporate-actions/dividends", {"thscode": thscode(code)})
                 events = []
