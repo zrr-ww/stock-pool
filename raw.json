@@ -1,6 +1,6 @@
 {
  "source": "同花顺金融数据 API（fuyao.aicubes.cn）",
- "fetched_at": "2026-12-28 16:58:48",
+ "fetched_at": "2026-12-28 20:05:54",
  "stocks": {
   "601919": {
    "code": "601919",
@@ -2746,9 +2746,9 @@
    "turnover": 4.099214,
    "prev_close": 1.504,
    "low": 1.361,
-   "high": 1.645,
+   "high": 1.621,
    "close": 1.507,
-   "position": 51.4,
+   "position": 56.2,
    "bars": 250,
    "last_bar": "2026-12-28",
    "errors": [],
