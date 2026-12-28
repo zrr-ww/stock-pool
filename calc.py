@@ -292,6 +292,42 @@ def next_div_date(cur):
     return min(cand) if cand else None
 
 
+def _project_calendar(b, shares, today, horizon=365):
+    """按历史分红节奏估算未来 horizon 天内的除息到账（估算，非公告）。
+    个股用最近完整财年的分红节奏（中期+末期）；ETF 用近 12 个月实际分红节奏。"""
+    if b.get("fund_dividends") is not None:
+        evs = [e for e in (b.get("fund_dividends") or [])
+               if _date(e.get("ex")) and today - timedelta(days=365) < _date(e["ex"]) <= today]
+    else:
+        fy = b.get("last_full_year")
+        evs = (b.get("div_by_fy") or {}).get(str(fy)) or []
+        if not evs:
+            evs = (b.get("div_by_year") or {}).get(str(today.year)) or []
+    end = today + timedelta(days=horizon)
+    seen_month = {}
+    for e in evs:
+        ex = _date(e.get("ex"))
+        if not ex:
+            continue
+        m = ex.month
+        if m not in seen_month or ex > seen_month[m][0]:
+            seen_month[m] = (ex, float(e.get("dps") or 0))
+    out = []
+    for m, (ex, dps) in seen_month.items():
+        def mk(y):
+            try:
+                return date(y, m, ex.day)
+            except ValueError:
+                return date(y, m, 28)
+        d0 = mk(today.year)
+        if d0 <= today:
+            d0 = mk(today.year + 1)
+        if today < d0 <= end and dps > 0:
+            out.append({"date": d0.isoformat(), "dps": round(dps, 4),
+                        "amount": round(dps * shares, 2)})
+    return sorted(out, key=lambda x: x["date"])
+
+
 def _cash_dps(events, start, year=None):
     """每股已实施分红合计（真实现金口径，含特别分红）。
     start：建仓日（含）之后除息的才算；year：限定除息日所在日历年。"""
@@ -325,6 +361,7 @@ def build_holdings(stocks, etfs):
 
     res = []
     y0 = date.today().year
+    tiso = date.today().isoformat()
     for h in agg.values():
         b = idx.get(h["code"])
         row = {"code": h["code"], "shares": h["shares"], "cost": h["cost"]}
@@ -343,6 +380,13 @@ def build_holdings(stocks, etfs):
             rec_cash += _cash_dps(events, st, y0) * lot["shares"]
         got_sum = round(got_cash, 2)
         received = round(rec_cash, 2)
+        today_cash = 0.0
+        for lot in h["lots"]:
+            st = lot.get("start")
+            for x in events:
+                ex = x.get("ex") or ""
+                if ex == tiso and (st is None or st.isoformat() <= ex):
+                    today_cash += float(x.get("dps") or 0) * lot["shares"]
         days_out = max((date.today() - h["start"]).days, 1) if h.get("start") else 365
         start_s = h["start"].isoformat() if h.get("start") else None
 
@@ -368,6 +412,7 @@ def build_holdings(stocks, etfs):
             "pnl": round((price - cost) * h["shares"], 2),
             "pnl_pct": round((price - cost) / cost * 100, 2) if cost else None,
             "received": received,
+            "today_div": round(today_cash, 2),
             "got": got_sum, "days": days_out, "start": start_s,
             "dps_ref": dps_ref, "annual_div": annual,
             "annual_basis": annual_basis,
@@ -445,6 +490,14 @@ def main():
         s["dps_yoy_decline"] = bool(ttm < prior_ttm and prior_ttm > 0)
         s["div_years"] = _consecutive_years(annual)
         s["div_year"] = today.year
+        # 个股分红档案：累计次数 / 近5年分红增长 / 近3年均派息
+        s["div_count"] = len(all_events)
+        if last_full is not None and (last_full - 5) in annual and annual[last_full - 5] > 0:
+            s["div_growth_5y"] = round((annual[last_full] / annual[last_full - 5] - 1) * 100, 1)
+        else:
+            s["div_growth_5y"] = None
+        last3 = completed[-3:]
+        s["avg3_dps"] = round(sum(annual[y] for y in last3) / len(last3), 4) if last3 else None
 
         s["dps_used"] = ttm
         s["yield_basis"] = "滚动 12 个月 TTM"
@@ -583,6 +636,7 @@ def main():
         fund_ttm = _ttm_dps(fund_events, today)
         e["fund_ttm_dps"] = fund_ttm
         e["div_year"] = today.year
+        e["div_count"] = len(fund_events)
         # 基金分红没有报告期概念，按除息日所在日历年归集（与页面“本年度已实施”一致）
         e["dps_year_cur"] = round(sum(
             float(x.get("dps") or 0) for x in fund_events
@@ -645,6 +699,41 @@ def main():
         out["etfs"].append(e)
 
     out["holdings"] = build_holdings(out["stocks"], out["etfs"])
+
+    # 分红日历（未来 12 个月估算）+ 今日到账 + 覆盖生活/复利参数
+    bmap = {x["code"]: x for x in out["stocks"] + out["etfs"]}
+    calendar = []
+    for h in out["holdings"]:
+        b = bmap.get(h["code"])
+        if not b or not h.get("shares"):
+            continue
+        for ev in _project_calendar(b, h["shares"], today):
+            calendar.append({"date": ev["date"], "code": h["code"],
+                             "name": b.get("name") or h["code"],
+                             "dps": ev["dps"], "amount": ev["amount"]})
+    calendar.sort(key=lambda x: x["date"])
+    monthly = []
+    end = today + timedelta(days=365)
+    y, m = today.year, today.month
+    while (y, m) <= (end.year, end.month):
+        key = "%04d-%02d" % (y, m)
+        monthly.append({"month": key, "amount": round(sum(
+            c["amount"] for c in calendar if c["date"][:7] == key), 2)})
+        m += 1
+        if m > 12:
+            m, y = 1, y + 1
+    out["calendar"] = calendar
+    out["calendar_monthly"] = monthly
+    out["calendar_total"] = round(sum(c["amount"] for c in calendar), 2)
+    td_items = [{"code": h["code"], "name": h.get("name") or h["code"], "amount": h["today_div"]}
+                for h in out["holdings"] if (h.get("today_div") or 0) > 0]
+    out["today_div"] = {"date": today.isoformat(),
+                        "total": round(sum(x["amount"] for x in td_items), 2),
+                        "items": td_items}
+    starts = [h["start"] for h in out["holdings"] if h.get("start")]
+    out["first_start"] = min(starts) if starts else None
+    out["expenses"] = RULES.get("expenses") or []
+    out["monthly_add"] = RULES.get("monthly_add", 4000)
 
     total = RULES.get("total_assets") or 0
     tw = RULES.get("target_weights", {}) or {}

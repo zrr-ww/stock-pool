@@ -55,6 +55,10 @@
     }
   },
   "total_assets": 31582,
+  "monthly_add": 4000,
+  "expenses": [
+    {"name": "生活费", "annual": 24000}
+  ],
   "target_weights": {
     "515080": 40,
     "601229": 15,

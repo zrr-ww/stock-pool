@@ -271,6 +271,9 @@
    "dps_yoy_decline": false,
    "div_years": 11,
    "div_year": 2026,
+   "div_count": 13,
+   "div_growth_5y": 30.0,
+   "avg3_dps": 0.4933,
    "dps_used": 0.52,
    "yield_basis": "滚动 12 个月 TTM",
    "div_yield": 5.92,
@@ -736,6 +739,9 @@
    "dps_yoy_decline": false,
    "div_years": 21,
    "div_year": 2026,
+   "div_count": 39,
+   "div_growth_5y": 22.7,
+   "avg3_dps": 2.56,
    "dps_used": 2.73,
    "yield_basis": "滚动 12 个月 TTM",
    "div_yield": 4.95,
@@ -1092,6 +1098,9 @@
    "dps_yoy_decline": false,
    "div_years": 24,
    "div_year": 2026,
+   "div_count": 26,
+   "div_growth_5y": 60.9,
+   "avg3_dps": 1.996,
    "dps_used": 2.016,
    "yield_basis": "滚动 12 个月 TTM",
    "div_yield": 4.56,
@@ -1396,6 +1405,9 @@
    "dps_yoy_decline": false,
    "div_years": 14,
    "div_year": 2026,
+   "div_count": 15,
+   "div_growth_5y": 168.6,
+   "avg3_dps": 3.6,
    "dps_used": 4.3,
    "yield_basis": "滚动 12 个月 TTM",
    "div_yield": 4.51,
@@ -1836,6 +1848,9 @@
    "dps_yoy_decline": false,
    "div_years": 28,
    "div_year": 2026,
+   "div_count": 36,
+   "div_growth_5y": -33.3,
+   "avg3_dps": 2.359,
    "dps_used": 2.621,
    "yield_basis": "滚动 12 个月 TTM",
    "div_yield": 4.5,
@@ -2156,6 +2171,9 @@
    "dps_yoy_decline": true,
    "div_years": 6,
    "div_year": 2026,
+   "div_count": 13,
+   "div_growth_5y": null,
+   "avg3_dps": 1.0967,
    "dps_used": 0.799,
    "yield_basis": "周期股 5–10 年平均 D（10 年）",
    "dps_avg": 0.799,
@@ -2465,6 +2483,9 @@
    "dps_yoy_decline": false,
    "div_years": 6,
    "div_year": 2026,
+   "div_count": 10,
+   "div_growth_5y": null,
+   "avg3_dps": 1.1893,
    "dps_used": 1.1332,
    "yield_basis": "周期股 5–10 年平均 D（5 年）",
    "dps_avg": 1.1332,
@@ -2897,6 +2918,9 @@
    "dps_yoy_decline": true,
    "div_years": 26,
    "div_year": 2026,
+   "div_count": 33,
+   "div_growth_5y": -37.5,
+   "avg3_dps": 1.4367,
    "dps_used": 0.8,
    "yield_basis": "滚动 12 个月 TTM",
    "div_yield": 2.98,
@@ -3357,6 +3381,9 @@
    "dps_yoy_decline": false,
    "div_years": 20,
    "div_year": 2026,
+   "div_count": 38,
+   "div_growth_5y": 168.9,
+   "avg3_dps": 0.46,
    "dps_used": 0.2916,
    "yield_basis": "周期股 5–10 年平均 D（10 年）",
    "dps_avg": 0.2916,
@@ -3700,6 +3727,9 @@
    "dps_yoy_decline": true,
    "div_years": 20,
    "div_year": 2026,
+   "div_count": 21,
+   "div_growth_5y": 11.0,
+   "avg3_dps": 2.1767,
    "dps_used": 1.746,
    "yield_basis": "周期股 5–10 年平均 D（10 年）",
    "dps_avg": 1.746,
@@ -4075,6 +4105,9 @@
    "dps_yoy_decline": false,
    "div_years": 23,
    "div_year": 2026,
+   "div_count": 26,
+   "div_growth_5y": 42.9,
+   "avg3_dps": 0.921,
    "dps_used": 1.0,
    "yield_basis": "滚动 12 个月 TTM",
    "div_yield": 3.21,
@@ -4296,6 +4329,7 @@
    "target_yield": 0.08,
    "fund_ttm_dps": 0.12,
    "div_year": 2026,
+   "div_count": 19,
    "dps_year_cur": 0.12,
    "fund_div_yield": 7.96,
    "index_yield": null,
@@ -4494,6 +4528,7 @@
    "target_yield": 0.05,
    "fund_ttm_dps": 0.07,
    "div_year": 2026,
+   "div_count": 19,
    "dps_year_cur": 0.07,
    "fund_div_yield": 4.46,
    "index_yield": null,
@@ -4531,6 +4566,7 @@
    "pnl": -109.2,
    "pnl_pct": -1.02,
    "received": 360.0,
+   "today_div": 0.0,
    "got": 360.0,
    "days": 91,
    "start": "2026-09-28",
@@ -4556,6 +4592,7 @@
    "pnl": 3.0,
    "pnl_pct": 0.2,
    "received": 0.0,
+   "today_div": 0.0,
    "got": 0.0,
    "days": 3,
    "start": "2026-12-25",
@@ -4581,6 +4618,7 @@
    "pnl": 5.0,
    "pnl_pct": 0.32,
    "received": 0.0,
+   "today_div": 0.0,
    "got": 0.0,
    "days": 3,
    "start": "2026-12-25",
@@ -4595,6 +4633,202 @@
    "weight_diff": -35.0
   }
  ],
+ "calendar": [
+  {
+   "date": "2027-01-21",
+   "code": "513530",
+   "name": "港股通红利ETF华泰柏瑞",
+   "dps": 0.01,
+   "amount": 10.0
+  },
+  {
+   "date": "2027-02-26",
+   "code": "513530",
+   "name": "港股通红利ETF华泰柏瑞",
+   "dps": 0.01,
+   "amount": 10.0
+  },
+  {
+   "date": "2027-03-18",
+   "code": "515080",
+   "name": "中证红利ETF招商",
+   "dps": 0.015,
+   "amount": 15.0
+  },
+  {
+   "date": "2027-03-23",
+   "code": "513530",
+   "name": "港股通红利ETF华泰柏瑞",
+   "dps": 0.01,
+   "amount": 10.0
+  },
+  {
+   "date": "2027-04-20",
+   "code": "513530",
+   "name": "港股通红利ETF华泰柏瑞",
+   "dps": 0.01,
+   "amount": 10.0
+  },
+  {
+   "date": "2027-05-18",
+   "code": "513530",
+   "name": "港股通红利ETF华泰柏瑞",
+   "dps": 0.01,
+   "amount": 10.0
+  },
+  {
+   "date": "2027-06-08",
+   "code": "601229",
+   "name": "上海银行",
+   "dps": 0.22,
+   "amount": 264.0
+  },
+  {
+   "date": "2027-06-15",
+   "code": "513530",
+   "name": "港股通红利ETF华泰柏瑞",
+   "dps": 0.01,
+   "amount": 10.0
+  },
+  {
+   "date": "2027-06-18",
+   "code": "515080",
+   "name": "中证红利ETF招商",
+   "dps": 0.02,
+   "amount": 20.0
+  },
+  {
+   "date": "2027-07-20",
+   "code": "513530",
+   "name": "港股通红利ETF华泰柏瑞",
+   "dps": 0.01,
+   "amount": 10.0
+  },
+  {
+   "date": "2027-08-17",
+   "code": "513530",
+   "name": "港股通红利ETF华泰柏瑞",
+   "dps": 0.01,
+   "amount": 10.0
+  },
+  {
+   "date": "2027-09-14",
+   "code": "513530",
+   "name": "港股通红利ETF华泰柏瑞",
+   "dps": 0.01,
+   "amount": 10.0
+  },
+  {
+   "date": "2027-09-16",
+   "code": "515080",
+   "name": "中证红利ETF招商",
+   "dps": 0.015,
+   "amount": 15.0
+  },
+  {
+   "date": "2027-10-16",
+   "code": "601229",
+   "name": "上海银行",
+   "dps": 0.3,
+   "amount": 360.0
+  },
+  {
+   "date": "2027-10-19",
+   "code": "513530",
+   "name": "港股通红利ETF华泰柏瑞",
+   "dps": 0.01,
+   "amount": 10.0
+  },
+  {
+   "date": "2027-11-16",
+   "code": "513530",
+   "name": "港股通红利ETF华泰柏瑞",
+   "dps": 0.01,
+   "amount": 10.0
+  },
+  {
+   "date": "2027-12-14",
+   "code": "513530",
+   "name": "港股通红利ETF华泰柏瑞",
+   "dps": 0.01,
+   "amount": 10.0
+  },
+  {
+   "date": "2027-12-21",
+   "code": "515080",
+   "name": "中证红利ETF招商",
+   "dps": 0.02,
+   "amount": 20.0
+  }
+ ],
+ "calendar_monthly": [
+  {
+   "month": "2026-12",
+   "amount": 0
+  },
+  {
+   "month": "2027-01",
+   "amount": 10.0
+  },
+  {
+   "month": "2027-02",
+   "amount": 10.0
+  },
+  {
+   "month": "2027-03",
+   "amount": 25.0
+  },
+  {
+   "month": "2027-04",
+   "amount": 10.0
+  },
+  {
+   "month": "2027-05",
+   "amount": 10.0
+  },
+  {
+   "month": "2027-06",
+   "amount": 294.0
+  },
+  {
+   "month": "2027-07",
+   "amount": 10.0
+  },
+  {
+   "month": "2027-08",
+   "amount": 10.0
+  },
+  {
+   "month": "2027-09",
+   "amount": 25.0
+  },
+  {
+   "month": "2027-10",
+   "amount": 370.0
+  },
+  {
+   "month": "2027-11",
+   "amount": 10.0
+  },
+  {
+   "month": "2027-12",
+   "amount": 30.0
+  }
+ ],
+ "calendar_total": 814.0,
+ "today_div": {
+  "date": "2026-12-28",
+  "total": 0,
+  "items": []
+ },
+ "first_start": "2026-09-28",
+ "expenses": [
+  {
+   "name": "生活费",
+   "annual": 24000
+  }
+ ],
+ "monthly_add": 4000,
  "total_assets": 31582,
  "cash": 17957.0
 }
