@@ -143,6 +143,11 @@ def gate_checks(s, tag, today):
         (s.get("roe3") is not None and s["roe3"] >= g["roe_min"],
          "ROE %s%%（需 ≥ %s%%）" % (s.get("roe3"), g["roe_min"])),
     ]
+    if is_cycle(tag):
+        need = int(RULES.get("cycle", {}).get("min_years", 5))
+        n = s.get("avg_years")
+        checks.append((s.get("dps_avg") is not None and n is not None and n >= need,
+                       "周期股分红历史 %s 年（需 ≥ %s 年，不足不买）" % (n, need)))
     veto = [str(t).split(":", 1)[-1] for t in (tag or []) if str(t).startswith("veto")]
     return checks, veto
 
@@ -235,10 +240,11 @@ def soft_checks(s, tag):
 def ref_price_of(s, tag):
     cfg = RULES.get("ref_price", {})
     r_min = cfg.get("min_yield") or (RULES.get("gate", {}).get("div_yield_min", 4.5) / 100.0)
-    d = s.get("dps_ttm")
+    d = s.get("dps_used")
     if not d or d <= 0:
         return None, None, r_min
-    return round(d / r_min, 2), ("TTM D %s ÷ %.1f%%" % (d, r_min * 100)), r_min
+    label = "平均D" if is_cycle(tag) else "TTM D"
+    return round(d / r_min, 2), ("%s %s ÷ %.1f%%" % (label, d, r_min * 100)), r_min
 
 
 def read_holdings():
@@ -442,6 +448,14 @@ def main():
 
         s["dps_used"] = ttm
         s["yield_basis"] = "滚动 12 个月 TTM"
+        # 周期股：门槛与参考价改用 5–10 年平均 D（v5 口径；不足 5 年不买，由 gate_checks 拦截）
+        if is_cycle(tag):
+            avg, n_years = _cycle_avg_dps(annual, today, RULES.get("cycle", {}), first_year)
+            s["dps_avg"] = avg
+            s["avg_years"] = n_years
+            if avg is not None and avg > 0:
+                s["dps_used"] = avg
+                s["yield_basis"] = "周期股 5–10 年平均 D（%d 年）" % n_years
         price = s.get("price")
         s["div_yield"] = round(s["dps_used"] / price * 100, 2) if (price and s.get("dps_used")) else None
         if s.get("dps_used") is not None and price:

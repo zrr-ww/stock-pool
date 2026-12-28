@@ -122,10 +122,10 @@ td.r{background:#fdecec;color:#c0392b}
 <div class="tabbody" id="tab-hold" hidden></div>
 
 <div class="tabbody" id="tab-rule" hidden>
-  <div class="tip">规则 v5.2 · 阈值/参数在 <code>rules.json</code>，标签在 <code>tags.json</code>，特别分红标记在 <code>special_div.json</code>。数据源：同花顺金融数据 API。</div>
+  <div class="tip">规则 v5.3 · 阈值/参数在 <code>rules.json</code>，标签在 <code>tags.json</code>，特别分红标记在 <code>special_div.json</code>。数据源：同花顺金融数据 API。</div>
 
   <h3>① 达标门槛（三条全中）</h3>
-  <p><b>股息率 ≥ 4.5%</b>（所有公司：滚动 12 个月已实施每股分红 ÷ 现价）</p>
+  <p><b>股息率 ≥ 4.5%</b>（一般公司：滚动 12 个月已实施 D ÷ 现价；周期股：5–10 年平均 D ÷ 现价，分红历史不足 5 年不买）</p>
   <p><b>连续分红 ≥ 5 年</b></p>
   <p><b>ROE ≥ 10%</b>（近 3 年年报平均）｜周期股不足 5 年数据不买</p>
 
@@ -138,8 +138,8 @@ td.r{background:#fdecec;color:#c0392b}
   <h3>③ 软伤（可入选，但标注）</h3>
   <p>分红率 &gt; 70% 或 &lt; 30% ｜ 经营现金流覆盖 &lt; 1 倍（金融股豁免）</p>
 
-  <h3>④ 参考价 = 滚动 12 个月 D ÷ 4.5%</h3>
-  <p>含义：现价 ≤ 参考价 ⇔ 按最近 12 个月已实施分红计算的股息率 ≥ 4.5%。这是“满足最低股息率要求的最高买入价”，不再使用 DDM 的 8% 要求回报率。</p>
+  <h3>④ 参考价 = D ÷ 4.5%</h3>
+  <p>含义：现价 ≤ 参考价 ⇔ 对应口径股息率 ≥ 4.5%（一般公司用滚动 12 个月 D，周期股用 5–10 年平均 D）。这是“满足最低股息率要求的最高买入价”，不再使用 DDM 的 8% 要求回报率。</p>
   <p>特别分红：连续 3 个实施年度都发才计入，断一年剔除；未标记的特别分红需在 <code>special_div.json</code> 补录。</p>
   <p>现价 ≤ 参考价 → 可买；现价 &gt; 参考价 → 等（不再二次打折）</p>
 
@@ -174,7 +174,7 @@ td.r{background:#fdecec;color:#c0392b}
   <p>总回撤 −30% 停加仓 + 强制复盘，回撤收窄至 −20% 内恢复；年度再平衡（12 月）</p>
 
   <h3>⑩ 口径</h3>
-  <p>股息率 = 滚动 12 个月已实施 ÷ 现价（TTM）｜ 参考价 = TTM D ÷ 4.5% ｜ 位置 = 250 交易日 ｜ ROE = 近 3 年年报平均</p>
+  <p>股息率：一般公司 = 滚动 12 个月已实施 ÷ 现价（TTM），周期股 = 5–10 年平均 D ÷ 现价 ｜ 参考价 = 同口径 D ÷ 4.5% ｜ 位置 = 250 交易日 ｜ ROE = 近 3 年年报平均</p>
   <p>分红按财年（分红所属报告期）归集：中期 + 末期归同一财年；「最近完整财年」比较与持仓「年度分红测算」都用这个口径（特别分红按 3 年规则计入）</p>
   <p>数据日期后自动更新；数据源：同花顺金融数据 API（fuyao.aicubes.cn）</p>
   <p>特例观察：TTM 与最近完整财年差异大、且长期分红/ROE 达标的股票（如双汇），会单列在「特例观察」，不计入达标；也可在 <code>tags.json</code> 加 <code>watch</code> 手工钉住。</p>
@@ -297,7 +297,7 @@ function card(s, cls, badgeText){
     '<div class="kv">' +
       tile("PB", f(s.pb), "") +
       tile("PE", f(s.pe), "") +
-      tile("股息率", f(s.div_yield) + "%", c3(s.div_yield, function(v){return v>=4.5;}, function(v){return v>=4.0;})) +
+      tile(s.dps_avg != null ? "股息率(均)" : "股息率", f(s.div_yield) + "%", c3(s.div_yield, function(v){return v>=4.5;}, function(v){return v>=4.0;})) +
       tile("ROE3", f(s.roe3, 1) + "%", c3(s.roe3, function(v){return v>=10;}, function(v){return v>=8;})) +
       tile("位置", f(s.position, 0) + "%", c3(s.position, function(v){return v<=40;}, function(v){return v<=60;})) +
       tile("换手", f(s.turnover) + "%", "") +
