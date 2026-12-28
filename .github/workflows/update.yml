@@ -20,6 +20,7 @@ on:
       - ".github/workflows/update.yml"
       - "calc.py"
       - "fetch.py"
+      - "trigger.txt"   # 手机端定时器触发用（仅更新时间戳）
 permissions:
   contents: write
   pages: write
