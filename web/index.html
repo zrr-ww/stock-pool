@@ -210,7 +210,7 @@ td.r{background:#fdecec;color:#c0392b}
 </div>
 </div>
 
-<script src="data.js"></script>
+<script>document.write('<script src="data.js?t=' + Date.now() + '"><\/script>');</script>
 <script>
 var D = window.__DATA__ || {stocks:[], etfs:[], holdings:[], as_of:""};
 var GH = {owner: "zrr-ww", repo: "stock-pool", branch: "main"};

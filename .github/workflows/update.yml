@@ -2,7 +2,11 @@ name: update
 
 on:
   schedule:
+    # GitHub 的 schedule 不保证准点、偶尔还会跳过：主更新 16:30，
+    # 16:50、17:15 各补一次；当天已抓过数时补跑由 gate 步骤直接跳过。
     - cron: "30 8 * * 1-5"   # UTC 08:30 = 北京时间 16:30（周一至周五）
+    - cron: "50 8 * * 1-5"   # 北京时间 16:50 补跑
+    - cron: "15 9 * * 1-5"   # 北京时间 17:15 补跑
   workflow_dispatch:
   push:
     paths:
@@ -28,22 +32,40 @@ concurrency:
 jobs:
   update:
     runs-on: ubuntu-latest
+    outputs:
+      need: ${{ steps.gate.outputs.need }}
     steps:
       - uses: actions/checkout@v4
 
+      - name: 是否需要更新
+        id: gate
+        run: |
+          today=$(TZ=Asia/Shanghai date +%F)
+          done=$(python3 -c "import json;print(str(json.load(open('data.json')).get('generated_at','')).split(' ')[0])")
+          if [ "$GITHUB_EVENT_NAME" = "schedule" ] && [ "$done" = "$today" ]; then
+            echo "need=0" >> "$GITHUB_OUTPUT"
+            echo "今天（$today）已经抓过数，跳过本次补跑"
+          else
+            echo "need=1" >> "$GITHUB_OUTPUT"
+          fi
+
       - uses: actions/setup-python@v5
+        if: steps.gate.outputs.need == '1'
         with:
           python-version: "3.12"
 
       - name: 抓数
+        if: steps.gate.outputs.need == '1'
         env:
           HITHINK_FINANCE_API_KEY: ${{ secrets.HITHINK_FINANCE_API_KEY }}
         run: python fetch.py
 
       - name: 计算
+        if: steps.gate.outputs.need == '1'
         run: python calc.py
 
       - name: 提交数据
+        if: steps.gate.outputs.need == '1'
         run: |
           git config user.name "actions"
           git config user.email "actions@users.noreply.github.com"
@@ -53,12 +75,15 @@ jobs:
           git push || (sleep 10 && git push)
 
       - uses: actions/configure-pages@v5
+        if: steps.gate.outputs.need == '1'
       - uses: actions/upload-pages-artifact@v3
+        if: steps.gate.outputs.need == '1'
         with:
           path: web
 
   deploy:
     needs: update
+    if: needs.update.outputs.need == '1'
     runs-on: ubuntu-latest
     environment:
       name: github-pages
