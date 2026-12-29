@@ -4,6 +4,8 @@ on:
   schedule:
     # GitHub 的 schedule 不保证准点、偶尔还会跳过：主更新 16:30，
     # 16:50、17:15 各补一次；当天已抓过数时补跑由 gate 步骤直接跳过。
+    # gate 只认“收盘后(>=15:00)抓的数”：延迟到凌晨/盘中的 cron 不抓，
+    # 也不会把当天收盘后的正常更新挡掉。
     - cron: "30 8 * * 1-5"   # UTC 08:30 = 北京时间 16:30（周一至周五）
     - cron: "50 8 * * 1-5"   # 北京时间 16:50 补跑
     - cron: "15 9 * * 1-5"   # 北京时间 17:15 补跑
@@ -41,14 +43,21 @@ jobs:
       - name: 是否需要更新
         id: gate
         run: |
-          today=$(TZ=Asia/Shanghai date +%F)
-          done=$(python3 -c "import json;print(str(json.load(open('data.json')).get('generated_at','')).split(' ')[0])")
-          if [ "$GITHUB_EVENT_NAME" = "schedule" ] && [ "$done" = "$today" ]; then
-            echo "need=0" >> "$GITHUB_OUTPUT"
-            echo "今天（$today）已经抓过数，跳过本次补跑"
-          else
-            echo "need=1" >> "$GITHUB_OUTPUT"
-          fi
+          python3 - <<'PY' >> "$GITHUB_OUTPUT"
+          import json, os
+          from datetime import datetime, timezone, timedelta
+          cst = timezone(timedelta(hours=8))
+          now = datetime.now(cst)
+          gen = str(json.load(open('data.json')).get('generated_at', ''))
+          need = 1
+          if os.environ.get('GITHUB_EVENT_NAME') == 'schedule':
+              if now.hour < 15:
+                  need = 0  # 收盘前不抓：延迟到凌晨/盘中的 cron 抓到的是旧价
+              elif gen[:10] == now.strftime('%Y-%m-%d') and gen[11:16] >= '15:00':
+                  need = 0  # 今天收盘后已抓过，补跑跳过
+          print('need=%d' % need)
+          PY
+          cat "$GITHUB_OUTPUT"
 
       - uses: actions/setup-python@v5
         if: steps.gate.outputs.need == '1'

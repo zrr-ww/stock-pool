@@ -49,8 +49,12 @@ def main():
     now = datetime.datetime.now(CST)
     today = now.strftime("%Y-%m-%d")
     gen = data_generated_at() or ""
-    if gen.startswith(today):
-        print(f"今日已更新（generated_at={gen}）")
+    # 只认“今天收盘后(>=15:00)抓的数”；凌晨/盘中抓的不算，避免挡掉收盘后更新
+    if gen.startswith(today) and gen[11:16] >= "15:00":
+        print(f"今日收盘后已更新（generated_at={gen}）")
+        return 0
+    if now.hour < 15:
+        print("未到收盘更新时间（15:00 后），本次不触发")
         return 0
 
     # 更新 trigger.txt 触发 push 事件
