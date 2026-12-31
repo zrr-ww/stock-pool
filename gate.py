@@ -18,6 +18,7 @@
 """
 import json
 import os
+import subprocess
 import sys
 from datetime import datetime, timedelta, timezone
 
@@ -86,6 +87,18 @@ def main():
                 for key in ("added", "modified", "removed"):
                     files.update(c.get(key) or [])
             if files and files <= {"trigger.txt"}:
+                trigger_only = True
+        except Exception:
+            pass
+    if event == "push" and not trigger_only:
+        # 兜底：直接看 HEAD 这次提交改了哪些文件（需要 checkout 时 fetch-depth: 2）
+        try:
+            out = subprocess.run(
+                ["git", "diff", "--name-only", "HEAD^", "HEAD"],
+                capture_output=True, text=True, timeout=10, check=True,
+            ).stdout
+            files = {x.strip() for x in out.splitlines() if x.strip()}
+            if files == {"trigger.txt"}:
                 trigger_only = True
         except Exception:
             pass

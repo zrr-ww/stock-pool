@@ -57,6 +57,8 @@ jobs:
       why: ${{ steps.gate.outputs.why }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
 
       - name: 是否需要更新（gate）
         id: gate
