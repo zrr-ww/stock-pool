@@ -1,0 +1,11 @@
+name = "stock-pool-cron"
+main = "worker.js"
+compatibility_date = "2026-01-01"
+
+# Cloudflare Cron 用 UTC；北京时间 = UTC+8。
+# 16:30 / 16:50 / 17:15 → 08:30 / 08:50 / 09:15 UTC，周一至周五。
+[triggers]
+crons = ["30 8 * * 1-5", "50 8 * * 1-5", "15 9 * * 1-5"]
+
+# Secret（不要写进本文件，用 Cloudflare 控制台 Variables and Secrets 添加）：
+#   GITHUB_TOKEN = 仓库专用 fine-grained PAT，权限 Contents: Read and write

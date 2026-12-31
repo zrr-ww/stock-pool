@@ -3,7 +3,8 @@
 
 设计目标：不管触发来自哪里、几点才到，都不会把「该有的收盘数据」漏掉。
 
-- push：一定要重算；非交易时段同时抓数，交易时段只重算不抓数。
+- push（改规则/持仓/代码）：一定要重算；非交易时段同时抓数，交易时段只重算不抓数。
+- push 只改动 trigger.txt（外部定时器/手机触发）：与 workflow_dispatch 定时同一套自愈逻辑。
 - workflow_dispatch（外部定时器/手动）：按数据日期自愈；force=true 时无条件抓数重算。
 - schedule：仅作兜底。GitHub 免费定时经常延迟数小时（实测到次日 00:25~01:20），
   这里不再用「现在几点」一刀切跳过，而是判断上一交易日的数据是否缺失：
@@ -23,7 +24,7 @@ from datetime import datetime, timedelta, timezone
 CST = timezone(timedelta(hours=8))
 
 
-def decide(now, event, force, data):
+def decide(now, event, force, data, trigger_only=False):
     today = now.date().isoformat()
     hm = now.strftime("%H:%M")
     wd = now.weekday()  # 0=周一
@@ -33,32 +34,37 @@ def decide(now, event, force, data):
     # 最近一个「应当已有收盘数据」的工作日（不含今天；周一回退到上周五）
     prev_biz = (now.date() - timedelta(days=3 if wd == 0 else 1)).isoformat()
 
-    if event == "push":
-        if wd < 5 and "09:15" <= hm < "15:05":
-            return 1, 0, "push：盘中只重算不抓数"
-        return 1, 1, "push：重算并抓数"
+    is_push = event == "push" and not trigger_only
 
     if force:
-        return 1, 1, "强制抓数（force）"
+        return 1, 1, "push+force：重算并抓数" if is_push else "强制抓数（force）"
 
-    # 以下为定时类触发（schedule / workflow_dispatch）
+    # 以下先按「定时触发」判断数据是否需要抓取（schedule / workflow_dispatch / trigger.txt push）
     if gen[:10] == today and gen[11:16] >= "15:00":
-        return 0, 0, "今天收盘后已更新（generated_at=%s）" % gen
-    if wd >= 5:
+        need, fetch, why = 0, 0, "今天收盘后已更新（generated_at=%s）" % gen
+    elif wd >= 5:
         if gen[:10] == today:
-            return 0, 0, "周末今天已抓过（%s）" % gen
-        if trade >= prev_biz:
-            return 0, 0, "周末，%s 数据已最新" % trade
-        return 1, 1, "周末补抓缺失的 %s 收盘数据" % prev_biz
-    if "09:15" <= hm < "15:05":
-        return 0, 0, "盘中不抓（避免把半天行情当成收盘数据）"
-    if hm < "09:15":
+            need, fetch, why = 0, 0, "周末今天已抓过（%s）" % gen
+        elif trade >= prev_biz:
+            need, fetch, why = 0, 0, "周末，%s 数据已最新" % trade
+        else:
+            need, fetch, why = 1, 1, "周末补抓缺失的 %s 收盘数据" % prev_biz
+    elif "09:15" <= hm < "15:05":
+        need, fetch, why = 0, 0, "盘中不抓（避免把半天行情当成收盘数据）"
+    elif hm < "09:15":
         if gen[:10] == today:
-            return 0, 0, "今天凌晨已补抓过"
-        if trade >= prev_biz:
-            return 0, 0, "盘前：上一交易日 %s 数据已最新" % prev_biz
-        return 1, 1, "盘前补抓缺失的 %s 收盘数据" % prev_biz
-    return 1, 1, "收盘后更新"
+            need, fetch, why = 0, 0, "今天凌晨已补抓过"
+        elif trade >= prev_biz:
+            need, fetch, why = 0, 0, "盘前：上一交易日 %s 数据已最新" % prev_biz
+        else:
+            need, fetch, why = 1, 1, "盘前补抓缺失的 %s 收盘数据" % prev_biz
+    else:
+        need, fetch, why = 1, 1, "收盘后更新"
+
+    if is_push:
+        # 改代码/规则/持仓一定要重算；抓不抓数沿用上面的数据新鲜度判断
+        return 1, fetch, "push：重算；抓数=%d（%s）" % (fetch, why)
+    return need, fetch, why
 
 
 def main():
@@ -70,7 +76,20 @@ def main():
     now = datetime.strptime(raw_now, "%Y-%m-%d %H:%M").replace(tzinfo=CST) if raw_now else datetime.now(CST)
     event = os.environ.get("GITHUB_EVENT_NAME", "workflow_dispatch")
     force = os.environ.get("GATE_FORCE", "").strip().lower() in ("1", "true", "yes")
-    need, fetch, why = decide(now, event, force, data)
+    trigger_only = False
+    ep = os.environ.get("GITHUB_EVENT_PATH")
+    if event == "push" and ep and os.path.exists(ep):
+        try:
+            payload = json.load(open(ep, encoding="utf-8"))
+            files = set()
+            for c in payload.get("commits") or []:
+                for key in ("added", "modified", "removed"):
+                    files.update(c.get(key) or [])
+            if files and files <= {"trigger.txt"}:
+                trigger_only = True
+        except Exception:
+            pass
+    need, fetch, why = decide(now, event, force, data, trigger_only)
     gen = str(data.get("generated_at") or "")
     trade = str(data.get("as_of") or data.get("trade_date") or "")[:10]
     lines = [
@@ -82,7 +101,8 @@ def main():
     ]
     out = "\n".join(lines)
     # 所有日志走 stderr，stdout 只留 GITHUB_OUTPUT 内容
-    print("gate: %s | event=%s now=%s trade_date=%s gen=%s" % (why, event, now.strftime("%F %H:%M"), trade, gen),
+    print("gate: %s | event=%s%s now=%s trade_date=%s gen=%s" % (
+        why, event, "(trigger)" if trigger_only else "", now.strftime("%F %H:%M"), trade, gen),
           file=sys.stderr)
     print(out)
 
