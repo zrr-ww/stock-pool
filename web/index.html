@@ -274,7 +274,7 @@ function tile(label, val, cls){
 }
 
 document.getElementById("sub").textContent =
-  "数据时间 " + (D.generated_at || D.as_of || "—") + " · 数据源 " + (D.source || "同花顺金融数据 API") +
+  "数据日期 " + (D.as_of || "—") + "（更新于 " + (D.generated_at || "—") + "） · 数据源 " + (D.source || "同花顺金融数据 API") +
   " · " + D.stocks.length + " 只股票 + " + D.etfs.length + " 只 ETF";
 if(!window.__DATA__){
   document.getElementById("sub").textContent = "⚠ 数据加载失败，请刷新重试";

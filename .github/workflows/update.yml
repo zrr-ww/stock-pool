@@ -1,15 +1,29 @@
 name: update
 
+# 更新触发方式：
+#  1) 主触发：外部可靠定时器（Cloudflare Worker Cron）在工作日 16:30 / 16:50 / 17:15
+#     调用 workflow_dispatch。workflow_dispatch 是立即触发，不受 GitHub schedule 延迟影响。
+#  2) push：改规则/持仓/代码时自动重算；trigger.txt 也保留给手机端备用触发。
+#  3) schedule：仅作兜底（GitHub 免费定时经常延迟数小时甚至跳过）。gate.py 已改成
+#     “按数据日期自愈”：延迟到凌晨也只会补抓缺失的上一交易日收盘数据，不会再整天漏更。
+#
+# 外部定时器调用方式（fine-grained PAT，权限只需 Actions: write）：
+#   POST https://api.github.com/repos/zrr-ww/stock-pool/actions/workflows/update.yml/dispatches
+#   Authorization: Bearer <TOKEN>
+#   Accept: application/vnd.github+json
+#   Body: {"ref":"main"}                 # 强制立即抓数则加 "inputs":{"force":"true"}
 on:
   schedule:
-    # GitHub 的 schedule 不保证准点、偶尔还会跳过：主更新 16:30，
-    # 16:50、17:15 各补一次；当天已抓过数时补跑由 gate 步骤直接跳过。
-    # gate 只认“收盘后(>=15:00)抓的数”：延迟到凌晨/盘中的 cron 不抓，
-    # 也不会把当天收盘后的正常更新挡掉。
-    - cron: "30 8 * * 1-5"   # UTC 08:30 = 北京时间 16:30（周一至周五）
-    - cron: "50 8 * * 1-5"   # 北京时间 16:50 补跑
-    - cron: "15 9 * * 1-5"   # 北京时间 17:15 补跑
+    - cron: "30 8 * * 1-5"   # 兜底：北京时间 16:30
+    - cron: "50 8 * * 1-5"   # 兜底：北京时间 16:50
+    - cron: "15 9 * * 1-5"   # 兜底：北京时间 17:15
   workflow_dispatch:
+    inputs:
+      force:
+        description: "强制立即抓数（忽略时间窗与去重）"
+        required: false
+        default: false
+        type: boolean
   push:
     paths:
       - "pool.txt"
@@ -20,13 +34,16 @@ on:
       - "special_div.json"
       - "web/index.html"
       - ".github/workflows/update.yml"
+      - "gate.py"
       - "calc.py"
       - "fetch.py"
-      - "trigger.txt"   # 手机端定时器触发用（仅更新时间戳）
+      - "trigger.txt"   # 手机端备用触发用（仅更新时间戳）
+
 permissions:
   contents: write
   pages: write
   id-token: write
+  issues: write
 
 concurrency:
   group: pages
@@ -37,26 +54,17 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       need: ${{ steps.gate.outputs.need }}
+      why: ${{ steps.gate.outputs.why }}
     steps:
       - uses: actions/checkout@v4
 
-      - name: 是否需要更新
+      - name: 是否需要更新（gate）
         id: gate
+        env:
+          GATE_FORCE: ${{ github.event_name == 'workflow_dispatch' && inputs.force || '' }}
         run: |
-          python3 - <<'PY' >> "$GITHUB_OUTPUT"
-          import json, os
-          from datetime import datetime, timezone, timedelta
-          cst = timezone(timedelta(hours=8))
-          now = datetime.now(cst)
-          gen = str(json.load(open('data.json')).get('generated_at', ''))
-          need = 1
-          if os.environ.get('GITHUB_EVENT_NAME') == 'schedule':
-              if now.hour < 15:
-                  need = 0  # 收盘前不抓：延迟到凌晨/盘中的 cron 抓到的是旧价
-              elif gen[:10] == now.strftime('%Y-%m-%d') and gen[11:16] >= '15:00':
-                  need = 0  # 今天收盘后已抓过，补跑跳过
-          print('need=%d' % need)
-          PY
+          python3 gate.py >> "$GITHUB_OUTPUT"
+          echo "--- gate 结果 ---"
           cat "$GITHUB_OUTPUT"
 
       - uses: actions/setup-python@v5
@@ -65,7 +73,7 @@ jobs:
           python-version: "3.12"
 
       - name: 抓数
-        if: steps.gate.outputs.need == '1'
+        if: steps.gate.outputs.fetch == '1'
         env:
           HITHINK_FINANCE_API_KEY: ${{ secrets.HITHINK_FINANCE_API_KEY }}
         run: python fetch.py
@@ -80,7 +88,7 @@ jobs:
           git config user.name "actions"
           git config user.email "actions@users.noreply.github.com"
           git add raw.json data.json web/data.js fundamentals_cache.json
-          git commit -m "data: $(date -u +%F)" || echo "no change"
+          git commit -m "data: $(TZ=Asia/Shanghai date +%F)" || echo "no change"
           git pull --no-rebase -X ours --no-edit || true
           git push || (sleep 10 && git push)
 
@@ -101,3 +109,27 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@v4
+
+      - name: 成功后关闭旧的失败提醒
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh issue list --repo "${{ github.repository }}" --state open --limit 100 \
+            --json number,title -q '.[] | select(.title | startswith("[data-alert]")) | .number' \
+          | while read -r n; do gh issue close --repo "${{ github.repository }}" "$n" --comment "本次更新已成功，自动关闭。"; done
+
+  notify_fail:
+    needs: [update, deploy]
+    if: always() && (needs.update.result == 'failure' || needs.deploy.result == 'failure')
+    runs-on: ubuntu-latest
+    steps:
+      - name: 更新失败时创建 issue 提醒
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if ! gh issue list --repo "${{ github.repository }}" --state open --limit 100 \
+              --json title -q '.[] | select(.title | startswith("[data-alert]")) | .title' | grep -q .; then
+            gh issue create --repo "${{ github.repository }}" \
+              --title "[data-alert] 数据更新失败 $(TZ=Asia/Shanghai date +%F)" \
+              --body "运行 #${{ github.run_number }}（事件：${{ github.event_name }}）失败，请查看：${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+          fi

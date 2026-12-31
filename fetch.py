@@ -640,12 +640,19 @@ def main():
         out["stocks"][code] = s
 
     out["etfs"] = etf_data
+    # 实际行情交易日：取所有标的最新一根日K的日期。
+    # 凌晨/盘前补抓时，数据仍是上一交易日收盘，不能用抓取当天日期冒充。
+    bar_dates = [s.get("last_bar") for s in out["stocks"].values()]
+    bar_dates += [e.get("last_bar") for e in etf_data.values()]
+    bar_dates = [b for b in bar_dates if b]
+    out["trade_date"] = max(bar_dates) if bar_dates else out["fetched_at"][:10]
     save_cache()
     RAW_PATH.write_text(
         json.dumps(out, ensure_ascii=False, indent=1, default=lambda o: o.item() if hasattr(o, "item") else str(o)),
         encoding="utf-8",
     )
     print("[5/5] 已写 %s（%.0f KB）" % (RAW_PATH.name, RAW_PATH.stat().st_size / 1024))
+    print("      行情交易日 %s（抓取时间 %s）" % (out["trade_date"], out["fetched_at"]))
 
     print("\n=== 股票 ===")
     for code, s in out["stocks"].items():

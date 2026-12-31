@@ -427,7 +427,9 @@ def build_holdings(stocks, etfs):
 def main():
     today = date.today()
     out = {
-        "as_of": (RAW.get("fetched_at") or "")[:10],
+        # as_of = 行情对应的真实交易日（不是抓取时间）；凌晨/盘前补抓也不会标错日期
+        "as_of": (RAW.get("trade_date") or (RAW.get("fetched_at") or "")[:10])[:10],
+        "trade_date": (RAW.get("trade_date") or (RAW.get("fetched_at") or "")[:10])[:10],
         "generated_at": RAW.get("fetched_at"),
         "source": RAW.get("source") or "同花顺金融数据 API",
         "rules_version": RULES.get("version"),
