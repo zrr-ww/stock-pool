@@ -488,6 +488,10 @@ def get_etf_data(codes):
     for code in codes:
         row = out.setdefault(code, {"code": code})
         row.setdefault("errors", [])
+        # 盘前/集合竞价前快照可能没有 last_price（深市尤其明显）：用最后一根日K收盘价兜底
+        if row.get("price") is None and row.get("close") is not None:
+            row["price"] = row["close"]
+            row["price_fallback"] = "last_close"
         # 基金资料
         try:
             prof = cache_get("fund_profile_" + code, 20)
@@ -600,6 +604,10 @@ def main():
         s.update(snapshot.get(code, {}))
         s.update(histories.get(code, {}))
         s.update(indicators.get(code, {}))
+        # 盘前抓取时部分市场快照 last_price 为空：用最后一根日K收盘价兜底，避免现价/股息率/市值全空
+        if s.get("price") is None and s.get("close") is not None:
+            s["price"] = s["close"]
+            s["price_fallback"] = "last_close"
         try:
             events = get_dividends(code)
             fy_map = get_dividend_fiscal_years(code)

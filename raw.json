@@ -1770,7 +1770,7 @@
   "000895": {
    "code": "000895",
    "errors": [],
-   "price": null,
+   "price": 27.46,
    "pct": null,
    "amount": 0.0,
    "volume": 0.0,
@@ -2059,12 +2059,13 @@
    "assets_total": 39442365327.59,
    "total_debt": 17876611256.28,
    "debt_ratio_calc": 45.32,
-   "act_cash_flow_net": 7352441262.38
+   "act_cash_flow_net": 7352441262.38,
+   "price_fallback": "last_close"
   },
   "000333": {
    "code": "000333",
    "errors": [],
-   "price": null,
+   "price": 95.21,
    "pct": null,
    "amount": 0.0,
    "volume": 0.0,
@@ -2253,7 +2254,8 @@
    "assets_total": 608791766000.0,
    "total_debt": 372367543000.0,
    "debt_ratio_calc": 61.17,
-   "act_cash_flow_net": 53345930000.0
+   "act_cash_flow_net": 53345930000.0,
+   "price_fallback": "last_close"
   },
   "601229": {
    "code": "601229",
@@ -2447,7 +2449,7 @@
   "000538": {
    "code": "000538",
    "errors": [],
-   "price": null,
+   "price": 58.47,
    "pct": null,
    "amount": 0.0,
    "volume": 0.0,
@@ -2746,7 +2748,8 @@
    "assets_total": 54268581131.82,
    "total_debt": 14121080303.47,
    "debt_ratio_calc": 26.02,
-   "act_cash_flow_net": 4599693880.44
+   "act_cash_flow_net": 4599693880.44,
+   "price_fallback": "last_close"
   }
  },
  "etfs": {
